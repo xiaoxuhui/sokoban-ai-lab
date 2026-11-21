@@ -40,6 +40,12 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
  const entries=${JSON.stringify(selected)},results=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const entry of entries){const result={chapter:entry.chapter,n:entry.n,steps:0,issues:[]};try{
   openLevel(entry.index);await wait(25);
+  if(document.querySelector('#intro-player-options,#intro-player-mode,#intro-active-player'))throw Error('Player switching must only exist in classic mode');
+  if(document.querySelector('.route-help').textContent.includes('P1'))throw Error('Nested route help still offers player selection');
+  if(map.players.length>1){
+   const before=state;document.querySelector('#route-input textarea').value='P2';document.querySelector('.route-load').click();
+   if(!document.querySelector('.route-next').disabled||state!==before||!document.querySelector('.route-status').textContent.includes('同步'))throw Error('Nested route accepted a player-selection command');
+  }
   if(levelButtons.length!==${routes.filter(r=>r.chapter===chapter).length})throw Error('Level buttons missing');
   const checkTerrain=async()=>{
    const roomId=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0],room=map.rooms[roomId];

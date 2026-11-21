@@ -45,10 +45,12 @@ for(const[index,level]of levels.entries()){
  });
 }
 
-test('Switch control moves the selected player; sync control preserves original order',()=>{
- const map=B.compile({...levels[20],eat:true,allowCycles:true});const start={...map.initial,playerMode:'single',activePlayer:map.players[1]};
- const next=B.step(map,start,0);assert.deepEqual(next.positions[0],start.positions[0]);assert.notDeepEqual(next.positions[map.players[1]],start.positions[map.players[1]]);assert.equal(next.moves,1);
- const read=E.readLevel(JSON.stringify(P.convert(map,start))),world=E.world(read.tiles,true,read.portals,read.finish,{...read,playerMode:'select'});
+test('Nested players always synchronize; only classic portal mode can select a player',()=>{
+ const map=B.compile({...levels[20],eat:true,allowCycles:true,playerMode:'single'});
+ assert.equal(map.playerMode,'sync');assert.equal(B.step(map,map.initial,'P2'),map.initial);
+ const start={...map.initial,playerMode:'single',activePlayer:map.players[1]},next=B.step(map,start,0),sync=B.step(map,map.initial,0);
+ assert.deepEqual(next.positions,sync.positions);assert.notDeepEqual(next.positions[0],start.positions[0]);assert.notDeepEqual(next.positions[map.players[1]],start.positions[map.players[1]]);assert.equal(next.moves,1);
+ const read=E.readLevel(JSON.stringify(P.convert(map,map.initial))),world=E.world(read.tiles,true,read.portals,read.finish,{...read,playerMode:'select'});
  const initial={...world.initial,activePlayer:1,player:world.initial.players[1]},converted=E.step(world,initial,0);
  assert.equal(converted.players[0],initial.players[0]);assert.notEqual(converted.players[1],initial.players[1]);assert.equal(converted.moves,1);
 });

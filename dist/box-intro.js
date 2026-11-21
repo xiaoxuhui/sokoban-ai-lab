@@ -242,9 +242,6 @@ function render(crossings = []) {
   const showText = textView && !inspecting;
   const covered = placed(map, state);
   const solved = won(map, state, covered);
-  $('intro-player-mode').value = state.playerMode ?? map.playerMode;
-  $('intro-active-player').value = String(state.activePlayer ?? playerIds()[0]);
-  $('intro-active-player').disabled = (state.playerMode ?? map.playerMode) === 'sync';
   renderScene(roomId, cameraCrossing(crossings, Number(board.dataset.room), roomId), showText);
   if (showText) renderTextMaps(playerRoom);
   updateRecursiveZoom(roomId);
@@ -1168,11 +1165,6 @@ function openLevel(index) {
   zoomCanvas.hidden = !recursiveZoom;
   zoomButton.hidden = !recursiveZoom;
   state = map.initial;
-  $('intro-player-options').hidden = map.players.length < 2;
-  $('intro-player-mode').value = map.playerMode;
-  $('intro-active-player').replaceChildren(...map.players.map((id, index) => {
-    const option = document.createElement('option'); option.value = id; option.textContent = '玩家 ' + (index + 1); return option;
-  }));
   playerViews.set(state, false);
   history = [];
   future = [];
@@ -1295,15 +1287,6 @@ for (const button of moveButtons) button.addEventListener('click', () => move(Nu
 $('intro-undo').addEventListener('click', undo);
 $('intro-redo').addEventListener('click', redo);
 $('intro-reset').addEventListener('click', () => applyState(map.initial));
-$('intro-player-mode').addEventListener('change', event => {
-  state = { ...state, playerMode: event.target.value, crossings: [], transfers: [] };
-  $('intro-active-player').disabled = event.target.value === 'sync';
-  render();
-});
-$('intro-active-player').addEventListener('change', event => {
-  state = { ...state, activePlayer: Number(event.target.value), crossings: [], transfers: [] };
-  inspectedRoom = null; playerViews.set(state, false); clearRoomMotion(); clearBoxMotion(); render();
-});
 $('intro-next').addEventListener('click', () => {
   if (won(map, state) && active + 1 < levels.length) openLevel(active + 1);
 });
@@ -1329,6 +1312,7 @@ document.addEventListener('keydown', event => {
 openLevel(active);
 new ResizeObserver(() => render()).observe(stage);
 routeInput = RouteInput.mount($('route-input'), {
+  playerSelection: false,
   devices: () => false,
   state: () => state,
   available: () => inspectedRoom === null,

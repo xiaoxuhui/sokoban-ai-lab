@@ -75,7 +75,7 @@
       rooms, inside, clones, flipped, goals, finish, eat: Boolean(level.eat), allowCycles: Boolean(level.allowCycles), transfer: Boolean(level.transfer),
       portalConversion: level.portalConversion !== false,
       compressedRooms: Boolean(level.compressedRooms),
-      players, finishes: finishes ?? [finish], playerMode: level.playerMode ?? 'sync',
+      players, finishes: finishes ?? [finish], playerMode: 'sync',
       walls, possessable, possessionEnabled: Boolean(level.possessionEnabled),
       conversionReason: level.conversionReason ?? '当前关卡的规则暂不支持转成传送门地图。',
       initial: { positions, flipped: flipped.slice(), moves: 0, pushes: 0, ...(level.possessionEnabled ? { players: players.slice(), activePlayer: players[0] } : {}) },
@@ -94,15 +94,11 @@
   }
 
   function step(map, state, direction) {
+    if (!directions[direction]) return state;
     const roster = state.players ?? map.players;
-    if (typeof direction === 'string' && /^P[1-9]\d*$/.test(direction)) {
-      const player = roster[Number(direction.slice(1)) - 1];
-      return player === undefined || player === (state.activePlayer ?? roster[0]) ? state : { ...state, activePlayer: player, crossings: [], transfers: [] };
-    }
-    const indices = (state.playerMode ?? map.playerMode) === 'single' ? [roster.indexOf(state.activePlayer ?? roster[0])] : roster.map((_, index) => index);
     let next = state;
     const crossings = [], transfers = [];
-    for (const index of indices) {
+    for (const index of roster.keys()) {
       const players = next.players ?? map.players;
       const player = players[index];
       const moved = movePlayer(map, next, direction, player, next.activePlayer ?? players[0]);

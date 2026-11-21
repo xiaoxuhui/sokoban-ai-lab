@@ -49,6 +49,8 @@ test('A controlled wall can walk, cannot be pushed, and never covers either goal
  const level={rows:['######','#@%  #','######'],players:[['root',1,1]],possessables:[['root',2,1]],possessionEnabled:true,finish:[4,1],eat:true,allowCycles:true};
  const map=B.compile(level);let state=B.step(map,map.initial,1);const wall=state.players[0];assert.equal(map.walls[wall],true);state=B.step(map,state,1);state=B.step(map,state,1);assert.deepEqual(state.positions[wall],[0,4,1]);assert.equal(B.won(map,state),false);
  const boxGoal=B.compile({...level,boxGoals:[['root',3,1]]});let onGoal=B.step(boxGoal,boxGoal.initial,1);onGoal=B.step(boxGoal,onGoal,1);assert.equal(B.placed(boxGoal,onGoal),0);
- const two=B.compile({...level,players:[['root',1,1],['root',2,1]],playerMode:'single'});assert.equal(B.step(two,two.initial,1),two.initial,'A wall cannot be pushed even when another player controls it');
- const selected=B.step(two,two.initial,'P2'),walked=B.step(two,selected,1);assert.notEqual(walked,selected);assert.deepEqual(walked.positions[walked.activePlayer],[0,3,1]);
+ const two=B.compile({...level,players:[['root',1,1],['root',2,1]],playerMode:'single'}),walked=B.step(two,two.initial,1);
+ assert.deepEqual(walked.positions[0],two.initial.positions[0],'The first player cannot push the controlled wall');
+ assert.deepEqual(walked.positions[two.players[1]],[0,3,1],'The wall then moves once under synchronized control');assert.equal(walked.moves,1);
+ assert.equal(B.step(two,two.initial,'P2'),two.initial,'Nested mode does not select a player');
 });
