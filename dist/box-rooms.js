@@ -77,7 +77,7 @@
       portalConversion: level.portalConversion !== false,
       compressedRooms: Boolean(level.compressedRooms),
       players, finishes: finishes ?? [finish], playerMode: 'sync',
-      walls, possessable, pieceColors, possessionEnabled: Boolean(level.possessionEnabled),
+      walls, possessable, pieceColors, playerColor: level.playerColor ?? '#cf197a', possessionEnabled: Boolean(level.possessionEnabled),
       conversionReason: level.conversionReason ?? '当前关卡的规则暂不支持转成传送门地图。',
       initial: { positions, flipped: flipped.slice(), moves: 0, pushes: 0, ...(level.possessionEnabled ? { players: players.slice(), activePlayer: players[0] } : {}) },
     };

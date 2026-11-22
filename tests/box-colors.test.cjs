@@ -1,22 +1,24 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const B=require('../dist/box-rooms.js'),context=vm.createContext({BoxRooms:B}),dist=path.join(__dirname,'../dist');
-const html=fs.readFileSync(path.join(dist,'box-intro.html'),'utf8');
-for(const match of html.matchAll(/<script src="([^"?]+)/g))if(match[1]==='box-levels.js'||match[1]==='box-color-data.js'||/^box-.*-levels\.js$/.test(match[1]))vm.runInContext(fs.readFileSync(path.join(dist,match[1]),'utf8'),context);
-vm.runInContext(fs.readFileSync(path.join(dist,'box-intro.js'),'utf8').split('const $ = id =>')[0]+';globalThis.catalog=chapters;',context);
-const chapters=JSON.parse(JSON.stringify(context.catalog)),sources=require('./fixtures/box-source-colors.json');
-function rgb([h,s,v]){
- const channel=n=>{const k=(n+h*6)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))));};
- return '#'+[5,3,1].map(n=>channel(n).toString(16).padStart(2,'0')).join('');
+const B=require('../dist/box-rooms.js'),dist=path.join(__dirname,'../dist');
+const html=fs.readFileSync(path.join(dist,'box-intro.html'),'utf8'),scripts=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
+const prefix=fs.readFileSync(path.join(dist,'box-intro.js'),'utf8').split('const $ = id =>')[0];
+function load(withPalette){
+ const context=vm.createContext({BoxRooms:B});
+ for(const file of scripts)if(file==='box-levels.js'||/^box-.*-levels\.js$/.test(file)||(withPalette&&file==='box-color-data.js'))vm.runInContext(fs.readFileSync(path.join(dist,file),'utf8'),context);
+ vm.runInContext(prefix+';globalThis.catalog=chapters;',context);return JSON.parse(JSON.stringify(context.catalog));
 }
-for(const chapter of chapters)for(const[index,level]of chapter.levels.entries())test(`${chapter.title} ${index+1}: original room HSV and every body's own color`,()=>{
- const source=sources.find(s=>s.chapter===chapter.id&&s.n===index+1),map=B.compile(level);assert.ok(source);
- for(const room of map.rooms){assert.match(room.color,/^#[0-9a-f]{6}$/);if(room.void)assert.equal(room.color,'#000000');else{const original=source.rooms[room.name];assert.ok(original,room.name);assert.equal(room.color,rgb(original.hsv));}}
+const approved=load(false),chapters=load(true);
+for(const[ci,chapter]of chapters.entries())for(const[index,level]of chapter.levels.entries())test(`${chapter.title} ${index+1}: preserve established room colors and complete body palette`,()=>{
+ const previous=approved[ci].levels[index],map=B.compile(level);
+ for(const room of map.rooms){assert.equal(room.color,previous.colors?.[room.name]??(room.name==='root'?chapter.color:'#79aedc'),'A raw source hue must not override the existing display palette');}
+ assert.match(map.playerColor,/^#[0-9a-f]{6}$/);
  assert.equal(map.pieceColors.length,map.initial.positions.length);
  for(const[entity,color]of map.pieceColors.entries()){if(map.walls[entity])continue;assert.match(color,/^#[0-9a-f]{6}$/);if(map.inside[entity]>=0)assert.equal(color,map.rooms[map.inside[entity]].color);}
 });
-test('Flip 7 and 8 keep their distinct original room palettes',()=>{
- const flip=chapters.find(c=>c.id==='flip').levels;
- assert.deepEqual(flip[6].colors,{root:'#3385ff',a:'#33ff85',b:'#ffad33',c:'#ffad33',d:'#ffad33'});
- assert.deepEqual(flip[7].colors,{root:'#cccccc',a:'#ffad33',b:'#3385ff',c:'#ffad33',d:'#33ff85'});
+test('Default gray, pink and red remain the approved display colors',()=>{
+ const intro=B.compile(chapters.find(c=>c.id==='intro').levels[0]);assert.equal(intro.rooms[0].color,'#cbcbce');assert.equal(intro.playerColor,'#cf197a');assert.equal(intro.pieceColors[0],'#cf197a');
+ const flip=B.compile(chapters.find(c=>c.id==='flip').levels[0]);assert.equal(flip.playerColor,'#d250be');assert.equal(flip.pieceColors[0],'#d250be');assert.equal(flip.rooms[0].color,'#786efa');
+ const reference=B.compile(chapters.find(c=>c.id==='reference').levels[0]);assert.equal(reference.playerColor,'#c53d3a');
+ const player=B.compile(chapters.find(c=>c.id==='player').levels[0]);assert.equal(player.rooms[0].color,'#cbcbce');assert.equal(player.playerColor,'#cf197a');
 });

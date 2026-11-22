@@ -39,7 +39,7 @@ const levels = [];
 for (const chapter of chapters) {
   chapter.levels = chapter.levels.map((level, index) => {
     const palette = globalThis.BoxCampaignColors?.[chapter.id]?.[index];
-    return palette ? { ...level, colors: palette.colors, pieceColors: palette.pieceColors } : level;
+    return palette ? { ...level, colors: palette.colors, playerColor: palette.playerColor, pieceColors: palette.pieceColors } : level;
   });
   chapter.start = levels.length;
   levels.push(...chapter.levels);
@@ -288,8 +288,11 @@ function roomColor(roomId) {
 
 function pieceColor(entity) {
   if (map.walls[entity]) return roomColor(state.positions[entity][0]);
+  const solid = map.inside[entity] < 0 || !roomHasPreview(map.inside[entity]);
+  if (solid && playerIds().includes(entity)) return map.playerColor;
+  if (solid && map.possessionEnabled && map.possessable[entity]) return '#bd6c9f';
   return map.pieceColors[entity] ?? (map.inside[entity] >= 0 ? roomColor(map.inside[entity]) :
-    playerIds().includes(entity) ? '#b3006b' : '#ffad33');
+    '#ffb63a');
 }
 
 function cloneColor(color) {
