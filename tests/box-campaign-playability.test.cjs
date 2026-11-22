@@ -14,7 +14,7 @@ const dist = path.join(__dirname, '../dist');
 const context = vm.createContext({ BoxRooms: B });
 const html = fs.readFileSync(path.join(dist, 'box-intro.html'), 'utf8');
 for (const match of html.matchAll(/<script src="([^"?]+)(?:\?[^\"]*)?"/g)) {
-  if (match[1] === 'box-levels.js' || /^box-.*-levels\.js$/.test(match[1])) {
+  if (match[1] === 'box-levels.js' || match[1] === 'box-color-data.js' || /^box-.*-levels\.js$/.test(match[1])) {
     vm.runInContext(fs.readFileSync(path.join(dist, match[1]), 'utf8'), context);
   }
 }

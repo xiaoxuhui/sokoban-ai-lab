@@ -37,6 +37,10 @@ const chapters = [
 ];
 const levels = [];
 for (const chapter of chapters) {
+  chapter.levels = chapter.levels.map((level, index) => {
+    const palette = globalThis.BoxCampaignColors?.[chapter.id]?.[index];
+    return palette ? { ...level, colors: palette.colors, pieceColors: palette.pieceColors } : level;
+  });
   chapter.start = levels.length;
   levels.push(...chapter.levels);
 }
@@ -282,6 +286,16 @@ function roomColor(roomId) {
   return map.rooms[roomId].color ?? (roomId === 0 ? chapters[chapterIndex].color : '#79aedc');
 }
 
+function pieceColor(entity) {
+  if (map.walls[entity]) return roomColor(state.positions[entity][0]);
+  return map.pieceColors[entity] ?? (map.inside[entity] >= 0 ? roomColor(map.inside[entity]) :
+    playerIds().includes(entity) ? '#b3006b' : '#ffad33');
+}
+
+function cloneColor(color) {
+  return '#' + color.slice(1).match(/../g).map(value => Math.round(parseInt(value, 16) * .78 + 255 * .22).toString(16).padStart(2, '0')).join('');
+}
+
 function setTextView(enabled) {
   clearBoxMotion();
   clearRoomMotion();
@@ -318,11 +332,13 @@ function renderTextMaps(playerRoom) {
     }
   }
   const glyphs = map.rooms.map(room => Array.from(room.tiles, tile => tile === '#' ? '#' : '.'));
+  const bodyColors = map.rooms.map(room => Array(room.tiles.length).fill(''));
   for (const [room, x, y] of map.goals) glyphs[room][y * map.rooms[room].width + x] = '_';
   for (const [finishRoom, finishX, finishY] of map.finishes) glyphs[finishRoom][finishY * map.rooms[finishRoom].width + finishX] = '=';
   state.positions.forEach(([room, x, y], entity) => {
     const child = map.inside[entity];
     glyphs[room][y * map.rooms[room].width + x] = playerIds().includes(entity) ? 'p' : map.walls[entity] ? '#' : child >= 0 ? String(child + 1) : 'b';
+    bodyColors[room][y * map.rooms[room].width + x] = map.clones[entity] ? cloneColor(pieceColor(entity)) : pieceColor(entity);
   });
   const cloneCells = new Set(state.positions.flatMap(([room, x, y], entity) =>
     map.clones[entity] ? [room + ':' + (y * map.rooms[room].width + x)] : []));
@@ -330,6 +346,7 @@ function renderTextMaps(playerRoom) {
     const cells = button.querySelector('.intro-text-lines').children;
     glyphs[roomId].forEach((glyph, index) => {
       const cell = cells[index];
+      cell.style.color = bodyColors[roomId][index];
       cell.toggleAttribute('data-clone', cloneCells.has(roomId + ':' + index));
       if (cell.dataset.glyph !== glyph) {
         cell.textContent = glyph;
@@ -386,12 +403,6 @@ function drawRoomMap(canvas, roomId, size = 10, showFinish = true, nested = true
   canvas.width = viewport?.width ?? Math.ceil(room.width * size);
   canvas.height = viewport?.height ?? Math.ceil(room.height * size);
   const context = canvas.getContext('2d');
-  const emptyChapter = board.classList.contains('empty-chapter');
-  const cloneChapter = board.classList.contains('clone-chapter');
-  const flipChapter = board.classList.contains('flip-chapter');
-  const playerColor = flipChapter ? '#d250be' : cloneChapter ? '#be2850' : board.classList.contains('reference-chapter') ? '#c53d3a' :
-    map.eat ? '#d260bd' : emptyChapter ? '#db562f' : '#df328d';
-  const crateColor = flipChapter ? '#5abea0' : cloneChapter ? '#468cfa' : map.eat ? '#ffdc72' : emptyChapter ? '#add444' : board.classList.contains('blue-crates') ? '#38bce8' : '#ffb63a';
 
   function paint(id, left, top, cellSize, depth, mirrored = false, bounds = null) {
     const room = map.rooms[id];
@@ -442,7 +453,7 @@ function drawRoomMap(canvas, roomId, size = 10, showFinish = true, nested = true
       }
       const inset = Math.min(1, cellSize * .1);
       const side = cellSize - inset * 2;
-      context.fillStyle = playerIds().includes(entity) ? playerColor : child >= 0 ? roomColor(child) : map.possessionEnabled && map.possessable[entity] ? '#bd6c9f' : crateColor;
+      context.fillStyle = pieceColor(entity);
       context.fillRect(px + inset, py + inset, side, side);
       // Repeat shared and self-referencing rooms only while their contents are visible.
       if (nested && roomHasPreview(child) && side >= 3 && depth < 12) {
@@ -717,12 +728,7 @@ function boxSprite(entity, mirrored = viewFlipped()) {
   }
   const edge = canvas.width * .065;
   const side = canvas.width - edge * 2;
-  context.fillStyle = child >= 0 ? roomColor(child) :
-    board.classList.contains('flip-chapter') ? '#5abea0' :
-    board.classList.contains('clone-chapter') ? '#468cfa' :
-    board.classList.contains('blue-crates') ? '#38bce8' :
-    board.classList.contains('empty-chapter') ? '#add444' :
-    board.classList.contains('eat-chapter') ? '#ffdc72' : '#ffb63a';
+  context.fillStyle = pieceColor(entity);
   context.fillRect(edge, edge, side, side);
   context.strokeStyle = child >= 0 ? '#d2e1fa' : '#ffedaf';
   context.lineWidth = 3;
@@ -1073,6 +1079,8 @@ function renderRoom(container, roomId) {
   for (const [index, cell] of Array.from(container.children).entries()) {
     if (room.tiles[index] === '#') continue;
     const entity = occupied.get(index);
+    if (entity !== undefined) cell.style.setProperty('--piece-color', pieceColor(entity));
+    else cell.style.removeProperty('--piece-color');
     const child = entity === undefined ? -1 : map.inside[entity];
     const preview = roomHasPreview(child);
     const isPlayer = playerIds().includes(entity);
@@ -1095,7 +1103,7 @@ function renderRoom(container, roomId) {
         button.type = 'button';
         button.dataset.shell = entity;
         button.className = 'room-box' + (isPlayer ? ' room-player' : canPossess ? ' possessable-piece' : '') + (goal ? ' room-on-goal' : '') + (map.clones[entity] ? ' room-clone' : '');
-        button.style.setProperty('--box-color', roomColor(child));
+        button.style.setProperty('--box-color', pieceColor(entity));
         button.setAttribute('aria-label', child === roomId ? '查看小箱子里的同一张棋盘' :
           '查看第 ' + (mirrored ? room.width - index % room.width : index % room.width + 1) + ' 列第 ' + (Math.floor(index / room.width) + 1) + ' 行的箱内房间');
         if (map.clones[entity]) {
@@ -1103,6 +1111,9 @@ function renderRoom(container, roomId) {
           button.title = '复制体：进入同一房间，退出回到本体';
         }
         button.append(document.createElement('canvas'));
+        if (map.clones[entity]) {
+          const tint = document.createElement('span'); tint.className = 'clone-tint'; tint.setAttribute('aria-hidden', 'true'); button.append(tint);
+        }
         button.addEventListener('click', () => inspectRoom(child, { direction: 'in', owner: entity }));
         cell.append(button);
       } else if (isPlayer) addPiece(cell, 'player');

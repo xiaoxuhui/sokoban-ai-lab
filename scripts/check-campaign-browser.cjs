@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(base+f,'utf8'),script=s=>'<script>'+s.replace(/<\/
 const fixture=require('../tests/fixtures/box-campaign-routes.json'),routes=[];
 for(const [chapter,entries]of Object.entries(fixture))for(const [i,entry]of entries.entries())routes.push({chapter,n:i+1,index:routes.length,solved:true,...entry});
 const boot="const qaStore={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});Object.defineProperty(window,'sessionStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});window.addEventListener('error',e=>document.documentElement.setAttribute('data-qa-result',JSON.stringify({error:e.message,at:e.lineno})));";
-const files=['box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-portals.js','route-input.js','box-intro.js'];
+const files=['box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-color-data.js','box-portals.js','route-input.js','box-intro.js'];
 let template=read('box-intro.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link[^>]*rel="stylesheet"[^>]*>/gi,'');
 template=template.replace('</head>','<style>'+read('style.css')+read('box-intro.css')+'</style></head>');
 async function runBrowser(file,width,chapter){
@@ -62,6 +62,26 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    }
   };
   await checkTerrain();
+  const checkColors=()=>{
+   const viewed=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0],room=map.rooms[viewed];
+   const colorBytes=value=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3);};
+   const expected=globalThis.BoxCampaignColors[entry.chapter][entry.n-1];
+   if(room.color!==expected.colors[room.name])throw Error('Room lost original palette');
+   for(const[entity,[r,x,y]]of state.positions.entries()){
+    if(r!==viewed||map.walls[entity])continue;
+    const cell=board.children[y*room.width+x],body=cell.querySelector('.room-box,.crate,.player'),wanted=pieceColor(entity);
+    if(!body)continue;
+    if(colorBytes(getComputedStyle(body).backgroundColor).join()!==colorBytes(wanted).join())throw Error('CSS overrides body color for '+entity);
+    if(map.clones[entity]&&(!body.querySelector('.clone-tint')||getComputedStyle(body.querySelector('canvas')).filter!=='none'))throw Error('Clone uses inconsistent tint');
+    if(!roomHasPreview(map.inside[entity])){
+     const sprite=boxSprite(entity),pixel=sprite.getContext('2d').getImageData(Math.floor(sprite.width*.5),Math.floor(sprite.height*.72),1,1).data;
+     if(colorBytes(wanted).some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Animation uses wrong body color '+entity);
+    }
+   }
+   const flat=document.createElement('canvas');drawRoomMap(flat,viewed,20,false,false);const ctx=flat.getContext('2d');
+   for(const[entity,[r,x,y]]of state.positions.entries())if(r===viewed){const wanted=colorBytes(pieceColor(entity)).map(v=>map.clones[entity]?Math.round(v*.78+255*.22):v),pixel=ctx.getImageData(x*20+10,y*20+14,1,1).data;if(wanted.some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Nested preview uses wrong body color '+entity);}
+  };
+  checkColors();
   const checkSolidPlayer=()=>{
    if(entry.chapter!=='possess'||![6,10].includes(entry.n))return;
    const [r,x,y]=state.positions[0],visible=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0];
@@ -84,8 +104,8 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
   for(const shell of roomButtons.map(b=>Number(b.dataset.shell))){
    const button=board.querySelector('button[data-shell="'+shell+'"]');if(!button)throw Error('Room preview missing');
    const child=map.inside[shell],playerRoom=state.positions[state.activePlayer??playerIds()[0]][0];
-   button.click();if(inspectedRoom===null&&child!==playerRoom)throw Error('Room click did not inspect');await wait(15);clearRoomMotion();clearBoxMotion();render();checkLayout();await checkTerrain();
-   $('intro-return').click();if(inspectedRoom!==null)throw Error('Return to player failed');clearRoomMotion();render();await checkTerrain();
+   button.click();if(inspectedRoom===null&&child!==playerRoom)throw Error('Room click did not inspect');await wait(15);clearRoomMotion();clearBoxMotion();render();checkLayout();await checkTerrain();checkColors();
+   $('intro-return').click();if(inspectedRoom!==null)throw Error('Return to player failed');clearRoomMotion();render();await checkTerrain();checkColors();
   }
   if(${layoutOnly}){result.displayChecked=true;results.push(result);continue;}
   if(!entry.solved){result.unsolved=true;results.push(result);continue;}
@@ -105,6 +125,7 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
   const saved=JSON.stringify(state);$('intro-undo').click();if(JSON.stringify(state)===saved)throw Error('Undo failed');$('intro-redo').click();if(JSON.stringify(state)!==saved)throw Error('Redo failed');clearRoomMotion();clearBoxMotion();render();
   try{checkLayout();}catch(e){if(!result.issues.includes(e.message))result.issues.push(e.message);}
   await checkTerrain();
+  checkColors();
   if(!$('intro-next').disabled&&entry.index<levels.length-1){$('intro-next').click();if(active!==entry.index+1)throw Error('Next level failed');}
   openLevel(entry.index);$('intro-reset').click();if(state!==map.initial)throw Error('Reset failed');
   result.won=true;result.animation=animated;

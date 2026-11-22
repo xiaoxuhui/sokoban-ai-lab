@@ -41,9 +41,6 @@
 .intro-text-room:hover { background: transparent; }
 .intro-text-lines { white-space: pre; }
 .intro-text-lines span { display: inline-block; width: var(--text-cell); }
-.intro-text-room [data-glyph="p"] { color: #ef8edb; }
-.intro-text-room [data-glyph="b"] { color: #ffdc72; }
-.intro-text-room [data-glyph="2"] { color: #8eafff; }
 .intro-text-room :is([data-glyph="_"], [data-glyph="="]) { color: #f7f0e5; }
 .intro-text-room [data-clone] { outline: 1px dashed currentColor; outline-offset: -2px; }
 .intro-board .cell { aspect-ratio: 1; border: 0; background: transparent; }
@@ -78,8 +75,8 @@
 .intro-board .room-box { position: absolute; width: 87%; height: 87%; padding: 2px; border-radius: 4px; background: var(--box-color); border: 1px solid #d2e1fa; display: grid; place-items: center; }
 .intro-board .room-box canvas { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .intro-board .room-box.room-on-goal { outline: 2px solid #f5dfa7; outline-offset: 1px; }
-.intro-board .room-box.room-clone { border: 2px dashed #e9f3ff; background: color-mix(in srgb, var(--box-color) 78%, white); }
-.intro-board .room-box.room-clone canvas { filter: brightness(1.22) saturate(.85); }
+.intro-board .room-box.room-clone { border: 2px dashed #e9f3ff; background: var(--box-color); }
+.intro-board .clone-tint { position: absolute; inset: 1px; border-radius: 2px; background: rgba(255,255,255,.22); pointer-events: none; }
 .intro-board .room-box.room-player::before, .intro-board .room-box.room-player::after { content: ''; position: absolute; top: 44%; width: 11%; height: 11%; border-radius: 50%; background: #651914; z-index: 1; pointer-events: none; }
 .intro-board .room-box.room-player::before { left: 23%; }
 .intro-board .room-box.room-player::after { right: 23%; }
@@ -97,6 +94,7 @@
 .flip-chapter .crate { background: #5abea0; border-color: #a0e6cc; box-shadow: inset 0 -3px #36846c, 0 2px 4px #142f26a6; }
 .flip-chapter .crate.placed { background: #8bd8bb; border-color: #d1f5e6; }
 .flip-chapter .player { background: #d250be; border-color: #f5a1dc; box-shadow: inset 0 -3px #9b407d, 0 2px 4px #211020a6; }
+.intro-board .cell > :is(.crate, .player) { background: var(--piece-color); border-color: color-mix(in srgb, var(--piece-color) 60%, white); box-shadow: inset 0 -3px color-mix(in srgb, var(--piece-color) 68%, black), 0 2px 4px #211020a6; }
 .intro-board .cell:has(> .room-box) { z-index: 1; }
 .intro-controls, .intro-result { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .intro-controls .tools-group { flex-wrap: wrap; }

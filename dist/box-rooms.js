@@ -71,12 +71,13 @@
     if (!positions[0] || !finish || rooms.slice(1).some(room => room.owner < 0)) throw Error('请检查房间和玩家终点。');
     if (level.boxGoals) { goals.length = 0; goals.push(...level.boxGoals.map(([name,x,y]) => [roomIds.get(name),x,y])); }
     const possessable = positions.map(position => (level.possessables ?? []).some(([name,x,y]) => matches(position, roomIds.get(name),x,y)));
+    const pieceColors = positions.map(position => (level.pieceColors ?? []).find(([name,x,y]) => matches(position, roomIds.get(name),x,y))?.[3] ?? null);
     return {
       rooms, inside, clones, flipped, goals, finish, eat: Boolean(level.eat), allowCycles: Boolean(level.allowCycles), transfer: Boolean(level.transfer),
       portalConversion: level.portalConversion !== false,
       compressedRooms: Boolean(level.compressedRooms),
       players, finishes: finishes ?? [finish], playerMode: 'sync',
-      walls, possessable, possessionEnabled: Boolean(level.possessionEnabled),
+      walls, possessable, pieceColors, possessionEnabled: Boolean(level.possessionEnabled),
       conversionReason: level.conversionReason ?? '当前关卡的规则暂不支持转成传送门地图。',
       initial: { positions, flipped: flipped.slice(), moves: 0, pushes: 0, ...(level.possessionEnabled ? { players: players.slice(), activePlayer: players[0] } : {}) },
     };
