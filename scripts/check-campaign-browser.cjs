@@ -67,6 +67,8 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    const colorBytes=value=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3);};
    const expected=globalThis.BoxCampaignColors[entry.chapter][entry.n-1];
    if(room.color!==expected.colors[room.name])throw Error('Room lost original palette');
+   if(board.style.getPropertyValue('--room-color')!==roomColor(viewed))throw Error('Room wall CSS retained previous control color');
+   if(board.style.getPropertyValue('--room-floor')!==floorColor(viewed))throw Error('Room floor CSS retained previous color');
    for(const[entity,[r,x,y]]of state.positions.entries()){
     if(r!==viewed||map.walls[entity])continue;
     const cell=board.children[y*room.width+x],body=cell.querySelector('.room-box,.crate,.player'),wanted=pieceColor(entity);
@@ -82,6 +84,19 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    for(const[entity,[r,x,y]]of state.positions.entries())if(r===viewed){const wanted=colorBytes(pieceColor(entity)).map(v=>map.clones[entity]?Math.round(v*.78+255*.22):v),pixel=ctx.getImageData(x*20+10,y*20+14,1,1).data;if(wanted.some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Nested preview uses wrong body color '+entity);}
   };
   checkColors();
+  if(entry.chapter==='possess'&&entry.n===11){
+   const original=state,a=map.rooms.findIndex(r=>r.name==='a'),b=map.rooms.findIndex(r=>r.name==='b');
+   inspectRoom(a);clearRoomMotion();clearBoxMotion();render();
+   if(roomColor(a)!=='#b3006b'||roomColor(b)!=='#c878e4')throw Error('Initial possession room colors wrong');
+   state={...state,players:[map.rooms[a].owner],activePlayer:map.rooms[a].owner};render();
+   if(roomColor(a)!=='#c878e4'||roomColor(b)!=='#b3006b')throw Error('Ownership did not recolor shared interiors');
+   await checkTerrain();checkColors();
+   inspectedRoom=null;setTextView(true);render();
+   if(textMaps.children[a].style.getPropertyValue('--text-room-color')!=='#c878e4')throw Error('Text map retained old control color');
+   state=original;render();
+   if(textMaps.children[a].style.getPropertyValue('--text-room-color')!=='#b3006b')throw Error('Text map did not restore on undo');
+   setTextView(false);inspectedRoom=null;render();clearRoomMotion();clearBoxMotion();await checkTerrain();checkColors();
+  }
   const checkSolidPlayer=()=>{
    if(entry.chapter!=='possess'||![6,10].includes(entry.n))return;
    const [r,x,y]=state.positions[0],visible=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0];

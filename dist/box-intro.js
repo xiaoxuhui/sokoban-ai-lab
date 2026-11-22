@@ -39,7 +39,7 @@ const levels = [];
 for (const chapter of chapters) {
   chapter.levels = chapter.levels.map((level, index) => {
     const palette = globalThis.BoxCampaignColors?.[chapter.id]?.[index];
-    return palette ? { ...level, colors: palette.colors, playerColor: palette.playerColor, pieceColors: palette.pieceColors } : level;
+    return palette ? { ...level, colors: palette.colors, playerColor: palette.playerColor, pieceColors: palette.pieceColors, possessColor: palette.possessColor } : level;
   });
   chapter.start = levels.length;
   levels.push(...chapter.levels);
@@ -283,16 +283,23 @@ function addPiece(cell, name) {
 }
 
 function roomColor(roomId) {
-  return map.rooms[roomId].color ?? (roomId === 0 ? chapters[chapterIndex].color : '#79aedc');
+  const room = map.rooms[roomId];
+  // Possession changes the whole owned room, including shared recursive views.
+  if (map.possessColor && map.possessable[room.owner]) {
+    return playerIds().some(entity => map.inside[entity] === roomId) ? map.playerColor : map.possessColor;
+  }
+  return room.color ?? (roomId === 0 ? chapters[chapterIndex].color : '#79aedc');
 }
 
 function pieceColor(entity) {
   if (map.walls[entity]) return roomColor(state.positions[entity][0]);
+  if (map.possessColor && map.possessable[entity]) {
+    return playerIds().includes(entity) ? map.playerColor : map.possessColor;
+  }
   const solid = map.inside[entity] < 0 || !roomHasPreview(map.inside[entity]);
   if (solid && playerIds().includes(entity)) return map.playerColor;
-  if (solid && map.possessionEnabled && map.possessable[entity]) return '#bd6c9f';
-  return map.pieceColors[entity] ?? (map.inside[entity] >= 0 ? roomColor(map.inside[entity]) :
-    '#ffb63a');
+  if (map.inside[entity] >= 0) return roomColor(map.inside[entity]);
+  return map.pieceColors[entity] ?? '#ffb63a';
 }
 
 function cloneColor(color) {
@@ -346,6 +353,7 @@ function renderTextMaps(playerRoom) {
   const cloneCells = new Set(state.positions.flatMap(([room, x, y], entity) =>
     map.clones[entity] ? [room + ':' + (y * map.rooms[room].width + x)] : []));
   for (const [roomId, button] of Array.from(textMaps.children).entries()) {
+    button.style.setProperty('--text-room-color', roomColor(roomId));
     const cells = button.querySelector('.intro-text-lines').children;
     glyphs[roomId].forEach((glyph, index) => {
       const cell = cells[index];
@@ -363,7 +371,7 @@ function renderTextMaps(playerRoom) {
 
 function floorColor(roomId) {
   if (map.rooms[roomId].void) return '#090b10';
-  return map.eat ? 'color-mix(in srgb, #241b2c 67%, ' + roomColor(roomId) + ')' : '#535257';
+  return 'color-mix(in srgb, ' + roomColor(roomId) + ' 40%, black)';
 }
 
 function drawTargetOutline(context, left, top, size, color = targetColor) {
@@ -1048,6 +1056,8 @@ function renderScene(roomId, crossing, showText) {
 function renderRoom(container, roomId) {
   const room = map.rooms[roomId];
   const mirrored = viewFlipped();
+  container.style.setProperty('--room-color', roomColor(roomId));
+  container.style.setProperty('--room-floor', floorColor(roomId));
   if (container.dataset.room !== String(roomId) || container.dataset.flipped !== String(mirrored) || !container.children.length) {
     // A new level may reuse the same room ID with different walls and colors.
     delete container.dataset.terrain;
@@ -1057,8 +1067,6 @@ function renderRoom(container, roomId) {
     container.style.setProperty('--columns', room.width);
     container.style.setProperty('--rows', room.height);
     container.style.setProperty('--longest-side', Math.max(room.width, room.height));
-    container.style.setProperty('--room-color', roomColor(roomId));
-    container.style.setProperty('--room-floor', floorColor(roomId));
     container.replaceChildren(...Array.from(room.tiles, tile => {
       const cell = document.createElement('div');
       cell.className = tile === '#' ? 'cell wall' : 'cell';
@@ -1070,7 +1078,7 @@ function renderRoom(container, roomId) {
   const occupied = new Map();
   state.positions.forEach(([id, x, y], entity) => { if (id === roomId) occupied.set(y * room.width + x, entity); });
   const wallCells = new Set([...occupied].filter(([, entity]) => map.walls[entity] && !hiddenBoxes.has(entity)).map(([cell]) => cell));
-  const terrainKey = roomId + ':' + mirrored + ':' + [...wallCells].join(',');
+  const terrainKey = roomId + ':' + mirrored + ':' + roomColor(roomId) + ':' + [...wallCells].join(',');
   if (container.dataset.terrain !== terrainKey) {
     const terrain = document.createElement('canvas'); terrain.width = room.width; terrain.height = room.height;
     const context = terrain.getContext('2d'); context.fillStyle = roomColor(roomId);
@@ -1125,6 +1133,7 @@ function renderRoom(container, roomId) {
     if (preview) {
       const canvas = cell.querySelector('canvas');
       const button = canvas.parentElement;
+      button.style.setProperty('--box-color', pieceColor(entity));
       button.title = canPossess ? '可占据：推动、进入和吞入都不可行时，控制权会转移到这个方块' : (state.flipped ?? map.flipped)[entity] ? '镜像箱子：左右出入口相反' :
         map.clones[entity] ? '复制体：进入同一房间，退出回到本体' : '';
       const inner = map.rooms[child];
