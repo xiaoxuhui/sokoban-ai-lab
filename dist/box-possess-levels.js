@@ -852,7 +852,7 @@ BoxCampaign.possess = [
       "root": "#cbcbce",
       "a": "#786efa",
       "b": "#cf197a",
-      "c": "#aa4664"
+      "c": "#5abea0"
     },
     "flipped": [],
     "portalConversion": false,

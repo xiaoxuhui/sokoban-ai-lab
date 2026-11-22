@@ -22,3 +22,13 @@ test('Default gray, pink and red remain the approved display colors',()=>{
  const reference=B.compile(chapters.find(c=>c.id==='reference').levels[0]);assert.equal(reference.playerColor,'#c53d3a');
  const player=B.compile(chapters.find(c=>c.id==='player').levels[0]);assert.equal(player.rooms[0].color,'#cbcbce');assert.equal(player.playerColor,'#cf197a');
 });
+
+test('Possess 11: the upper-right empty room is green while the player and outer walls retain their colors',()=>{
+ // transfer_possess: the upper-right block uses the green hue family (0.4).
+ const map=B.compile(chapters.find(c=>c.id==='possess').levels[10]);
+ assert.equal(map.rooms.find(r=>r.name==='c').color,'#5abea0');
+ const right=map.initial.positions.findIndex(([room,x,y])=>room===0&&x===4&&y===2);
+ assert.equal(map.pieceColors[right],'#5abea0');
+ assert.equal(map.rooms[0].color,'#cbcbce');
+ assert.equal(map.rooms.find(r=>r.name==='b').color,'#cf197a');
+});
