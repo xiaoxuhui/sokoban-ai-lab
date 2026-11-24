@@ -59,3 +59,12 @@ test('History recovery respects previous level-number corrections and never lose
  assert.equal(restored.complete[0],true);assert.equal(restored.complete[cycleStart+9],true);assert.equal(restored.complete[cycleStart+8],false);
  assert.throws(()=>P.recover(chapters,['invalid','{}']));
 });
+
+test('Default chapter progress includes the selected chapter and preserves later completed levels',()=>{
+ const before=Array(249).fill(false);before[248]=true;
+ const intro=P.preset(chapters,'intro',before);assert.equal(intro.count,9);assert.equal(intro.nextActive,9);
+ assert.equal(intro.complete.filter(Boolean).length,10);assert.equal(intro.complete[248],true);assert.equal(intro.complete[9],false);
+ const empty=P.preset(chapters,'empty',[]);assert.equal(empty.count,41);assert.equal(empty.nextActive,41);assert.ok(empty.complete.slice(0,41).every(Boolean));assert.equal(empty.complete[41],false);
+ const all=P.preset(chapters,'wall',[]);assert.equal(all.count,249);assert.equal(all.nextActive,null);assert.ok(all.complete.every(Boolean));
+ assert.equal(before.filter(Boolean).length,1);assert.throws(()=>P.preset(chapters,'',before));assert.throws(()=>P.preset(chapters,'missing',before));
+});

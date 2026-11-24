@@ -127,7 +127,8 @@
     '看到本教程即已加载恢复入口。先点“导出当前全部存档”或“复制备份文本”留存现有记录。',
     '进入套箱模式，点“检查可恢复存档”，再点“合并恢复通关记录”。恢复会保留当前进度。',
     '已有下载文件时，在套箱模式的“进度管理”中点“导入进度”。备份文件名以 sokoban-box-progress 或 sokoban-saves-backup 开头，格式为 JSON。',
-    '若仍未找到，请检查原来的浏览器、个人资料、旧标签页和下载文件夹。记录没有显示，不一定已经被删除；没有找到副本时不能保证恢复。'
+    '若仍未找到，请检查原来的浏览器、个人资料、旧标签页和下载文件夹。记录没有显示，不一定已经被删除。',
+    '完全无法恢复时，打开套箱模式的“进度管理”，在“设置默认进度”中选择已通关至哪个章节，再点“应用默认进度”。这会补上通关标记并保留已有记录。'
   ]) {
     const item = document.createElement('li'); item.textContent = instruction; item.style.cssText = 'margin:6px 0;'; steps.append(item);
   }
@@ -139,6 +140,8 @@
   restoreButton.disabled = true;
   link.href = 'box-intro.html?recovery=1'; link.textContent = '打开套箱模式恢复'; link.style.cssText = 'margin-left:12px;';
   result.id = 'save-recovery-status'; result.setAttribute('role', 'status'); result.style.cssText = 'margin:8px 0;';
+  const presetLink = document.createElement('a'); presetLink.href = 'box-intro.html?recovery=1#intro-progress-preset';
+  presetLink.textContent = '无法恢复？设置默认进度'; presetLink.style.cssText = 'display:block;margin:8px 0;';
   let progressRecovery;
   function recoveryRecords() {
     let retained;
@@ -150,17 +153,21 @@
       try { const saved = JSON.parse(text); return [2,3,4,5,6,7].includes(saved?.revision) && Array.isArray(saved.complete) ? [saved] : []; } catch { return []; }
     });
     const count = Math.max(0, ...records.map(record => record.complete.filter(Boolean).length));
-    result.textContent = records.length ? '找到 ' + records.length + ' 份可读取的套箱进度记录，单份最多有 ' + count + ' 关已通关。可合并全部找到的通关记录。' :
-      '当前浏览器中未找到可读取的套箱进度副本。请继续检查旧标签页、原浏览器和下载的备份文件。';
-    restoreButton.disabled = !progressRecovery || !records.length;
+    result.textContent = count > 0 ? '找到 ' + records.length + ' 份可读取的套箱进度记录，单份最多有 ' + count + ' 关已通关。可合并全部找到的通关记录。' :
+      '未找到包含已通关记录的副本。请检查旧标签页或下载备份；完全无法恢复时，可按原来的游玩位置设置默认进度。';
+    restoreButton.disabled = !progressRecovery || !records.length || count === 0;
   };
   scan.addEventListener('click', inspect);
   restoreButton.addEventListener('click', () => {
     if (!progressRecovery) return;
-    try { result.textContent = '恢复完成，当前共有 ' + progressRecovery(recoveryRecords()) + ' 关已通关，原有记录已保留。'; }
+    try {
+      const count = progressRecovery(recoveryRecords());
+      result.textContent = count > 0 ? '恢复完成，当前共有 ' + count + ' 关已通关，原有记录已保留。' :
+        '未找到可恢复的已通关记录。可按原来的游玩位置设置“已通关至某章节”的默认进度。';
+    }
     catch (error) { result.textContent = error.message || '恢复未完成，现有记录已保留。'; }
   });
-  guide.append(steps, scan, restoreButton, link, result); panel.append(guide);
+  guide.append(steps, scan, restoreButton, link, result, presetLink); panel.append(guide);
   (document.querySelector('main') ?? document.body).prepend(panel);
   const once = 'sokoban-preservation-auto-export-20261124';
   setTimeout(() => {

@@ -79,6 +79,14 @@
     return { ...records[0], complete: catalog(chapters).map((_, i) => records.some(record => record.complete[i])) };
   }
 
+  function preset(chapters, chapterId, complete) {
+    const index = chapters.findIndex(chapter => chapter.id === chapterId);
+    if (index < 0) throw Error('请先选择已通关到哪个章节。');
+    const count = chapters.slice(0, index + 1).reduce((sum, chapter) => sum + chapter.levels.length, 0);
+    return { complete: catalog(chapters).map((_, i) => i < count || Boolean(complete[i])),
+      count, nextActive: index + 1 < chapters.length ? count : null };
+  }
+
   function decode(text, chapters, compile) {
     let backup;
     try { backup = JSON.parse(text); } catch { throw Error('无法读取进度文件，请选择导出的 JSON 备份。'); }
@@ -107,7 +115,7 @@
     return { active, complete: entries.map(entry => completed.has(entry.key)), checkpoint };
   }
 
-  const api = { catalog, snapshot, restore, encode, decode, legacy, recover };
+  const api = { catalog, snapshot, restore, encode, decode, legacy, recover, preset };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BoxProgress = api;
 })(globalThis);

@@ -1338,6 +1338,33 @@ $('intro-reset').addEventListener('click', () => applyState(map.initial));
 const progressStatus = $('intro-progress-status');
 const progressFile = $('intro-progress-file');
 const progressConfirm = $('intro-progress-confirm');
+const presetChapter = $('intro-preset-chapter');
+const presetStatus = $('intro-preset-status');
+for (const chapter of chapters) {
+  const option = document.createElement('option'); option.value = chapter.id; option.textContent = chapter.title;
+  presetChapter.append(option);
+}
+presetChapter.addEventListener('change', () => {
+  $('intro-preset-apply').disabled = !presetChapter.value;
+  if (!presetChapter.value) { presetStatus.textContent = '请先选择已通关到哪个章节。'; return; }
+  const selected = chapters.find(chapter => chapter.id === presetChapter.value), preset = BoxProgress.preset(chapters, selected.id, complete);
+  presetStatus.textContent = '将“' + selected.title + '”及之前共 ' + preset.count + ' 关标记通关，' +
+    (preset.nextActive === null ? '保留当前局面。' : '并从下一章节的第 1 关继续。') + '已有通关记录会保留。';
+});
+$('intro-preset-apply').addEventListener('click', () => {
+  try {
+    const selected = chapters.find(chapter => chapter.id === presetChapter.value);
+    const preset = BoxProgress.preset(chapters, presetChapter.value, complete);
+    const nextActive = preset.nextActive ?? active;
+    const checkpoint = preset.nextActive === null ? { level: progressEntries[active].key, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) } : null;
+    try { localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: nextActive, complete: preset.complete, checkpoint })); }
+    catch { throw Error('浏览器未能保存默认进度，请先导出备份并检查存储空间。'); }
+    progressOperation++;
+    complete = preset.complete;
+    if (preset.nextActive !== null) openLevel(nextActive); else { saveProgress(); render(); }
+    presetStatus.textContent = '已应用：通关至“' + selected.title + '”，当前共 ' + complete.filter(Boolean).length + ' 关已通关。已有记录已保留。';
+  } catch (error) { presetStatus.textContent = error.message || '默认进度未能保存，现有记录已保留。'; }
+});
 $('intro-progress-export').addEventListener('click', () => {
   const backup = BoxProgress.encode(chapters, active, complete, map, state, playerViews.get(state));
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' }));

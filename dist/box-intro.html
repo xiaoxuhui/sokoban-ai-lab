@@ -8,7 +8,7 @@
   <title>套箱模式 · 入门</title>
   <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="box-intro.css?v=27">
-  <script src="save-preservation.js?v=2" defer></script>
+  <script src="save-preservation.js?v=3" defer></script>
   <script src="box-rooms.js?v=21" defer></script>
   <script src="box-levels.js?v=15" defer></script>
   <script src="box-clone-levels.js?v=1" defer></script>
@@ -22,8 +22,8 @@
   <script src="box-color-data.js?v=4" defer></script>
   <script src="box-portals.js?v=8" defer></script>
   <script src="route-input.js?v=4" defer></script>
-  <script src="box-progress.js?v=2" defer></script>
-  <script src="box-intro.js?v=51" defer></script>
+  <script src="box-progress.js?v=3" defer></script>
+  <script src="box-intro.js?v=52" defer></script>
 </head>
 <body>
   <header class="top">
@@ -55,6 +55,16 @@
         </div>
       </div>
       <p class="secondary" id="intro-progress-status" role="status" aria-live="polite"></p>
+      <div class="intro-progress-confirm" id="intro-progress-preset">
+        <h3>无法恢复？设置默认进度</h3>
+        <p class="secondary">按你之前的游玩位置，补上所选章节及之前全部关卡的通关标记（含挑战关），并保留现有记录。</p>
+        <div class="tools-group">
+          <label for="intro-preset-chapter">已通关至（含本章）</label>
+          <select id="intro-preset-chapter"><option value="">请选择章节</option></select>
+          <button class="outline" id="intro-preset-apply" type="button" disabled>应用默认进度</button>
+        </div>
+        <p class="secondary" id="intro-preset-status" role="status">这是按章节建立默认进度，不代表找回原始存档。</p>
+      </div>
     </details>
     <section class="panel intro-panel" aria-labelledby="intro-title">
       <div class="panel-heading intro-panel-heading">
