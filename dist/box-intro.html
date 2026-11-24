@@ -8,6 +8,7 @@
   <title>套箱模式 · 入门</title>
   <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="box-intro.css?v=27">
+  <script src="save-preservation.js?v=1" defer></script>
   <script src="box-rooms.js?v=21" defer></script>
   <script src="box-levels.js?v=15" defer></script>
   <script src="box-clone-levels.js?v=1" defer></script>
@@ -22,7 +23,7 @@
   <script src="box-portals.js?v=8" defer></script>
   <script src="route-input.js?v=4" defer></script>
   <script src="box-progress.js?v=1" defer></script>
-  <script src="box-intro.js?v=49" defer></script>
+  <script src="box-intro.js?v=50" defer></script>
 </head>
 <body>
   <header class="top">
@@ -43,7 +44,7 @@
       <div class="tools-group">
         <button class="outline" id="intro-progress-export" type="button">导出进度</button>
         <button class="outline" id="intro-progress-import" type="button">导入进度</button>
-        <button class="outline" id="intro-progress-delete" type="button">删除全部进度</button>
+        <button class="outline" id="intro-progress-delete" type="button" disabled>进度已设为保留</button>
         <input id="intro-progress-file" type="file" accept=".json,application/json" hidden>
       </div>
       <div class="intro-progress-confirm" id="intro-progress-confirm" hidden>

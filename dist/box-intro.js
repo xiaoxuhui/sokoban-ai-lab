@@ -147,6 +147,10 @@ if (Number.isInteger(requestedLevel) && requestedChapter?.levels[requestedLevel 
 function saveProgress() {
   clearTimeout(progressTimer);
   try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.revision === layoutRevision && Array.isArray(saved.complete)) {
+      complete = levels.map((_, i) => Boolean(complete[i] || saved.complete[i]));
+    }
     const checkpoint = { level: progressEntries[active].key, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) };
     localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active, complete, checkpoint }));
     return true;
@@ -1370,19 +1374,21 @@ progressFile.addEventListener('change', async () => {
   } finally { $('intro-progress-import').disabled = false; progressFile.value = ''; }
 });
 $('intro-progress-delete').addEventListener('click', () => {
-  progressConfirm.hidden = false;
-  $('intro-progress-cancel').focus();
+  progressStatus.textContent = '当前已开启进度保留。请先导出备份。';
 });
 $('intro-progress-cancel').addEventListener('click', () => { progressConfirm.hidden = true; $('intro-progress-delete').focus(); });
 $('intro-progress-clear').addEventListener('click', () => {
-  try { localStorage.removeItem(storageKey); }
-  catch { progressStatus.textContent = '浏览器未能删除进度，请检查浏览器存储设置。'; return; }
-  progressOperation++;
-  complete = [];
-  openLevel(0);
-  progressConfirm.hidden = true;
-  progressStatus.textContent = '已删除全部章节进度，回到入门第 1 关。';
-  $('intro-progress-delete').focus();
+  progressStatus.textContent = '当前已开启进度保留，删除操作已停用。';
+});
+window.addEventListener('storage', event => {
+  if (event.key !== storageKey || !event.newValue) return;
+  try {
+    const saved = JSON.parse(event.newValue);
+    if (saved?.revision === layoutRevision && Array.isArray(saved.complete)) {
+      complete = levels.map((_, i) => Boolean(complete[i] || saved.complete[i]));
+      render();
+    }
+  } catch { /* Never replace in-memory records with unreadable data. */ }
 });
 window.addEventListener('pagehide', saveProgress);
 $('intro-next').addEventListener('click', () => {
