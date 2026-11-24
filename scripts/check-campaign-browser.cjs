@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(base+f,'utf8'),script=s=>'<script>'+s.replace(/<\/
 const fixture=require('../tests/fixtures/box-campaign-routes.json'),routes=[];
 for(const [chapter,entries]of Object.entries(fixture))for(const [i,entry]of entries.entries())routes.push({chapter,n:i+1,index:routes.length,solved:true,...entry});
 const boot="const qaStore={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});Object.defineProperty(window,'sessionStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});window.addEventListener('error',e=>document.documentElement.setAttribute('data-qa-result',JSON.stringify({error:e.message,at:e.lineno})));";
-const files=['box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-color-data.js','box-portals.js','route-input.js','box-intro.js'];
+const files=['box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-color-data.js','box-portals.js','route-input.js','box-progress.js','box-intro.js'];
 let template=read('box-intro.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link[^>]*rel="stylesheet"[^>]*>/gi,'');
 template=template.replace('</head>','<style>'+read('style.css')+read('box-intro.css')+'</style></head>');
 async function runBrowser(file,width,chapter){

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#111715">
   <title>套箱模式 · 入门</title>
   <link rel="stylesheet" href="style.css?v=48">
-  <link rel="stylesheet" href="box-intro.css?v=26">
+  <link rel="stylesheet" href="box-intro.css?v=27">
   <script src="box-rooms.js?v=21" defer></script>
   <script src="box-levels.js?v=15" defer></script>
   <script src="box-clone-levels.js?v=1" defer></script>
@@ -21,7 +21,8 @@
   <script src="box-color-data.js?v=4" defer></script>
   <script src="box-portals.js?v=8" defer></script>
   <script src="route-input.js?v=4" defer></script>
-  <script src="box-intro.js?v=48" defer></script>
+  <script src="box-progress.js?v=1" defer></script>
+  <script src="box-intro.js?v=49" defer></script>
 </head>
 <body>
   <header class="top">
@@ -36,6 +37,24 @@
       <label class="intro-chapter">章节 <select id="intro-chapter"><option value="0">入门</option><option value="1">进入</option><option value="2">空白</option><option value="3">吞食</option><option value="4">参照</option><option value="5">调换</option><option value="6">居中</option><option value="7">克隆</option><option value="8">转移</option><option value="9">开放</option><option value="10">翻转</option><option value="11">循环</option><option value="12">玩家</option><option value="13">占据</option><option value="14">墙</option></select></label>
     </div>
     <nav class="modes intro-levels" id="intro-levels" aria-label="选择关卡"></nav>
+    <details class="intro-progress" id="intro-progress" open>
+      <summary>进度管理</summary>
+      <p class="secondary">备份全部章节的通关记录、当前关卡和局面。导入会合并已通关记录。</p>
+      <div class="tools-group">
+        <button class="outline" id="intro-progress-export" type="button">导出进度</button>
+        <button class="outline" id="intro-progress-import" type="button">导入进度</button>
+        <button class="outline" id="intro-progress-delete" type="button">删除全部进度</button>
+        <input id="intro-progress-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="intro-progress-confirm" id="intro-progress-confirm" hidden>
+        <p>删除全部章节的通关记录和当前局面？需要保留时，请先导出备份。</p>
+        <div class="tools-group">
+          <button class="outline" id="intro-progress-cancel" type="button">取消</button>
+          <button class="outline" id="intro-progress-clear" type="button">确认删除全部进度</button>
+        </div>
+      </div>
+      <p class="secondary" id="intro-progress-status" role="status" aria-live="polite"></p>
+    </details>
     <section class="panel intro-panel" aria-labelledby="intro-title">
       <div class="panel-heading intro-panel-heading">
         <div>

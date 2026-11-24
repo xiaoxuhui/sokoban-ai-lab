@@ -101,6 +101,14 @@
 .intro-controls .outline { padding: 8px; font-size: 12px; white-space: nowrap; }
 .intro-result { min-height: 36px; }
 .intro-keyboard { margin-top: 12px; }
+.intro-progress { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.intro-progress summary { cursor: pointer; font-weight: 600; }
+.intro-progress p { margin: 10px 0; font-size: 14px; line-height: 1.5; }
+.intro-progress .tools-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.intro-progress button { min-height: 36px; padding: 6px 10px; font-size: 14px; }
+.intro-progress-confirm { margin-top: 12px; border-top: 1px solid var(--line); }
+#intro-progress-delete, #intro-progress-clear { color: #ffa99c; }
+#intro-progress-status:empty { display: none; }
 @media (max-width: 420px) {
   .intro-heading { padding-top: 21px; }
   .intro-stage { padding: 9px; }

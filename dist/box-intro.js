@@ -46,6 +46,7 @@ for (const chapter of chapters) {
 }
 
 const $ = id => document.getElementById(id);
+const progressEntries = BoxProgress.catalog(chapters);
 const board = $('intro-board');
 const stage = $('intro-stage');
 const textMaps = $('intro-text-maps');
@@ -83,9 +84,13 @@ let roomMotion;
 let recursiveZoom;
 let routeInput;
 let boxMotion;
+let progressTimer;
+let pendingCheckpoint;
+let progressOperation = 0;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved?.revision === layoutRevision) pendingCheckpoint = saved.checkpoint;
   if (Number.isInteger(saved?.active) && levels[saved.active]) active = saved.active;
   if ([2, 3, 4, 5, 6, layoutRevision].includes(saved?.revision) && Array.isArray(saved.complete)) {
     complete = saved.complete.slice(0, levels.length);
@@ -140,9 +145,17 @@ if (Number.isInteger(requestedLevel) && requestedChapter?.levels[requestedLevel 
 }
 
 function saveProgress() {
+  clearTimeout(progressTimer);
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active, complete }));
-  } catch { /* The current session can still be played. */ }
+    const checkpoint = { level: progressEntries[active].key, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) };
+    localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active, complete, checkpoint }));
+    return true;
+  } catch { return false; /* The current session can still be played. */ }
+}
+
+function scheduleProgressSave() {
+  clearTimeout(progressTimer);
+  progressTimer = setTimeout(saveProgress, 150);
 }
 
 function parentRoom(roomId) {
@@ -1144,7 +1157,7 @@ function renderRoom(container, roomId) {
   }
 }
 
-function openLevel(index) {
+function openLevel(index, checkpoint = null) {
   routeInput?.reset();
   clearBoxMotion();
   clearRoomMotion();
@@ -1189,6 +1202,12 @@ function openLevel(index) {
   zoomButton.hidden = !recursiveZoom;
   state = map.initial;
   playerViews.set(state, false);
+  if (checkpoint?.level === progressEntries[active].key) {
+    try {
+      state = BoxProgress.restore(map, checkpoint);
+      playerViews.set(state, checkpoint.mirrored);
+    } catch { /* Keep completed records when an older checkpoint no longer fits. */ }
+  }
   history = [];
   future = [];
   $('intro-title').textContent = '第 ' + (active - chapters[chapterIndex].start + 1) + ' 关 · ' + level.title;
@@ -1224,8 +1243,8 @@ function applyState(next) {
   state = next;
   if (!complete[active] && won(map, state)) {
     complete[active] = true;
-    saveProgress();
   }
+  scheduleProgressSave();
   render(next.crossings);
   startBoxMotion(prepared);
 }
@@ -1239,6 +1258,7 @@ function undo() {
   const prepared = prepareBoxMotion(history.at(-1), transfers, crossings);
   future.push(state);
   state = history.pop();
+  scheduleProgressSave();
   render(crossings);
   startBoxMotion(prepared);
 }
@@ -1248,6 +1268,7 @@ function redo() {
   const prepared = prepareBoxMotion(future.at(-1), future.at(-1).transfers ?? [], future.at(-1).crossings ?? []);
   history.push(state);
   state = future.pop();
+  scheduleProgressSave();
   render(state.crossings);
   startBoxMotion(prepared);
 }
@@ -1310,6 +1331,60 @@ for (const button of moveButtons) button.addEventListener('click', () => move(Nu
 $('intro-undo').addEventListener('click', undo);
 $('intro-redo').addEventListener('click', redo);
 $('intro-reset').addEventListener('click', () => applyState(map.initial));
+const progressStatus = $('intro-progress-status');
+const progressFile = $('intro-progress-file');
+const progressConfirm = $('intro-progress-confirm');
+$('intro-progress-export').addEventListener('click', () => {
+  const backup = BoxProgress.encode(chapters, active, complete, map, state, playerViews.get(state));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' }));
+  const link = document.createElement('a'), now = new Date();
+  link.href = url;
+  link.download = 'sokoban-box-progress-' + [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-') + '.json';
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  progressStatus.textContent = '已导出 ' + backup.completed.length + ' 关的通关记录和当前局面。';
+});
+$('intro-progress-import').addEventListener('click', () => { progressFile.value = ''; progressFile.click(); });
+progressFile.addEventListener('change', async () => {
+  const file = progressFile.files?.[0];
+  if (!file) return;
+  const operation = ++progressOperation;
+  $('intro-progress-import').disabled = true;
+  progressStatus.textContent = '正在读取进度备份…';
+  try {
+    if (file.size > 2 * 1024 * 1024) throw Error('进度文件过大，请选择套箱模式导出的 JSON 备份。');
+    const text = await file.text();
+    if (operation !== progressOperation) return;
+    const imported = BoxProgress.decode(text, chapters, compile);
+    const merged = levels.map((_, i) => Boolean(complete[i] || imported.complete[i]));
+    // Persist only after the entire file has passed validation, before changing the page.
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: imported.active, complete: merged, checkpoint: imported.checkpoint }));
+    } catch { throw Error('浏览器未能保存进度，导入未生效。请检查存储空间或浏览器设置。'); }
+    complete = merged;
+    openLevel(imported.active, imported.checkpoint);
+    progressConfirm.hidden = true;
+    progressStatus.textContent = '导入成功，现有 ' + complete.filter(Boolean).length + ' 关已通关，已恢复备份中的关卡和局面。';
+  } catch (error) {
+    if (operation === progressOperation) progressStatus.textContent = error.message || '进度导入失败。';
+  } finally { $('intro-progress-import').disabled = false; progressFile.value = ''; }
+});
+$('intro-progress-delete').addEventListener('click', () => {
+  progressConfirm.hidden = false;
+  $('intro-progress-cancel').focus();
+});
+$('intro-progress-cancel').addEventListener('click', () => { progressConfirm.hidden = true; $('intro-progress-delete').focus(); });
+$('intro-progress-clear').addEventListener('click', () => {
+  try { localStorage.removeItem(storageKey); }
+  catch { progressStatus.textContent = '浏览器未能删除进度，请检查浏览器存储设置。'; return; }
+  progressOperation++;
+  complete = [];
+  openLevel(0);
+  progressConfirm.hidden = true;
+  progressStatus.textContent = '已删除全部章节进度，回到入门第 1 关。';
+  $('intro-progress-delete').focus();
+});
+window.addEventListener('pagehide', saveProgress);
 $('intro-next').addEventListener('click', () => {
   if (won(map, state) && active + 1 < levels.length) openLevel(active + 1);
 });
@@ -1332,7 +1407,7 @@ document.addEventListener('keydown', event => {
   } else if (key === 'enter' && event.repeat && event.target.closest('[data-move]')) event.preventDefault();
 });
 
-openLevel(active);
+openLevel(active, pendingCheckpoint);
 new ResizeObserver(() => render()).observe(stage);
 routeInput = RouteInput.mount($('route-input'), {
   playerSelection: false,
