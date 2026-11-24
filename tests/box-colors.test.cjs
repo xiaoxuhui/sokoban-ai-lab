@@ -69,3 +69,19 @@ test('Possession recolors the room and all its shells when control changes witho
  const clone=map.initial.positions.length;map.inside.push(a);map.possessable.push(true);map.walls.push(false);
  context.state={...map.initial,players:[clone]};assert.equal(context.colors().rooms[a],'#c878e4');
 });
+
+test('Possess 7: preserve the green inactive box, recolor at input 15, and restore green on undo',()=>{
+ const map=level('possess',7),context=vm.createContext({map,state:map.initial,chapters:[],roomHasPreview:()=>true});
+ const source=fs.readFileSync(path.join(dist,'box-intro.js'),'utf8');
+ vm.runInContext('function playerIds(){return state.players??map.players;}'+source.slice(source.indexOf('function roomColor('),source.indexOf('function cloneColor('))+';globalThis.colors=()=>({room:roomColor(1),box:pieceColor(map.rooms[1].owner),former:pieceColor(0)});',context);
+ const route=require('./fixtures/box-possess-routes.json')[6],history=[];
+ assert.equal(context.colors().room,'#90aa36');assert.equal(context.colors().box,'#90aa36');
+ for(const[i,d]of [...route].entries()){
+  history.push(context.state);context.state=B.step(map,context.state,'URDL'.indexOf(d));
+  assert.notEqual(context.state,history.at(-1),'Every input should execute');
+  if(i<14){assert.equal(context.colors().room,'#90aa36');assert.equal(context.colors().box,'#90aa36');}
+  if(i===14){assert.deepEqual(context.state.possession,{from:0,to:map.rooms[1].owner});assert.equal(context.colors().room,'#c878e4');assert.equal(context.colors().box,'#c878e4');assert.equal(context.colors().former,'#b3006b');}
+ }
+ assert.equal(B.won(map,context.state),true);assert.equal(context.state.moves,20);
+ context.state=history[14];assert.equal(context.colors().room,'#90aa36');assert.equal(context.colors().box,'#90aa36');
+});

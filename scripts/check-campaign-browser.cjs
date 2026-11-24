@@ -25,7 +25,16 @@ async function runBrowser(file,width,chapter){
   await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false},sessionId);
   await send('Page.navigate',{url:'file:///'+file},sessionId);
   let result;
-  for(let i=0;i<1200;i++){await new Promise(r=>setTimeout(r,75));const response=await send('Runtime.evaluate',{expression:'document.documentElement.getAttribute("data-qa-result")',returnByValue:true},sessionId);if(response.result.value){result=JSON.parse(response.result.value);break;}}
+  for(let i=0;i<1200;i++){
+   await new Promise(r=>setTimeout(r,75));
+   const response=await send('Runtime.evaluate',{expression:'({result:document.documentElement.getAttribute("data-qa-result"),capture:document.documentElement.getAttribute("data-qa-capture")})',returnByValue:true},sessionId);
+   if(response.result.value.capture){
+    const capture=JSON.parse(response.result.value.capture),shot=await send('Page.captureScreenshot',{format:'png',clip:capture.clip},sessionId);
+    fs.writeFileSync(path.join(output,capture.name+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
+    await send('Runtime.evaluate',{expression:'document.documentElement.removeAttribute("data-qa-capture")'},sessionId);
+   }
+   if(response.result.value.result){result=JSON.parse(response.result.value.result);break;}
+  }
   if(!result)throw Error('No result '+errors.slice(-200));
   const shot=await send('Page.captureScreenshot',{format:'png'},sessionId);fs.writeFileSync(output.replace(/\\/g,'/')+'/all-campaign-'+width+'-'+chapter+'.png',Buffer.from(shot.data,'base64'));
   return result;
@@ -84,6 +93,24 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    for(const[entity,[r,x,y]]of state.positions.entries())if(r===viewed){const wanted=colorBytes(pieceColor(entity)).map(v=>map.clones[entity]?Math.round(v*.78+255*.22):v),pixel=ctx.getImageData(x*20+10,y*20+14,1,1).data;if(wanted.some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Nested preview uses wrong body color '+entity);}
   };
   checkColors();
+  const checkPossessSeven=()=>{
+   if(entry.chapter!=='possess'||entry.n!==7)return;
+   const room=map.rooms.findIndex(r=>r.name==='a'),entity=map.rooms[room].owner,controlled=playerIds().includes(entity);
+   const wanted=controlled?'#c878e4':'#90aa36';
+   if(roomColor(room)!==wanted||pieceColor(entity)!==wanted)throw Error('Possess 7 green room lost its original color');
+   const [r,x,y]=state.positions[entity],viewed=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0];
+   if(r===viewed){const body=board.children[y*map.rooms[r].width+x].querySelector('.room-box');
+    if(!body||getComputedStyle(body).backgroundColor!==(controlled?'rgb(200, 120, 228)':'rgb(144, 170, 54)'))throw Error('Possess 7 rendered shell has wrong color');}
+  };
+  const capturePossessSeven=async name=>{
+   if(entry.chapter!=='possess'||entry.n!==7)return;
+   clearRoomMotion();clearBoxMotion();render();checkPossessSeven();
+   board.scrollIntoView({block:'center'});await wait(30);
+   const rect=board.getBoundingClientRect();
+   document.documentElement.setAttribute('data-qa-capture',JSON.stringify({name:'possess7-'+name,clip:{x:rect.left+scrollX,y:rect.top+scrollY,width:rect.width,height:rect.height,scale:1}}));
+   while(document.documentElement.hasAttribute('data-qa-capture'))await wait(25);
+  };
+  checkPossessSeven();await capturePossessSeven('start');
   if(entry.chapter==='possess'&&entry.n===11){
    const original=state,a=map.rooms.findIndex(r=>r.name==='a'),b=map.rooms.findIndex(r=>r.name==='b');
    inspectRoom(a);clearRoomMotion();clearBoxMotion();render();
@@ -133,9 +160,21 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    const before=state;if(next.disabled)throw Error('Single-step stopped early '+i);next.click();if(state===before)throw Error('Single-step did not execute '+i+' '+$('route-input').querySelector('.route-status').textContent);result.steps++;
    if(!animated&&(state.crossings?.length||state.transfers?.length)){await wait(280);animated=true;}
    clearRoomMotion();clearBoxMotion();
+   checkPossessSeven();
+   if(entry.chapter==='possess'&&entry.n===7){
+    if(i===13)await capturePossessSeven('step14');
+    if(i===14){
+     if(state.possession?.from!==0||state.possession?.to!==map.rooms.find(r=>r.name==='a').owner)throw Error('Possess 7 possession must occur on input 15');
+     await capturePossessSeven('step15');
+     const saved=state;$('intro-undo').click();clearRoomMotion();clearBoxMotion();render();checkPossessSeven();await capturePossessSeven('undo14');
+     $('intro-redo').click();clearRoomMotion();clearBoxMotion();render();checkPossessSeven();
+     if(JSON.stringify(state)!==JSON.stringify(saved))throw Error('Possess 7 redo did not restore the possession');
+    }
+   }
    checkSolidPlayer();
   }
   if(!won(map,state))throw Error('Route did not win in UI');
+  await capturePossessSeven('won20');
   if(JSON.stringify(state.positions)!==JSON.stringify(sim.positions))throw Error('UI and rules diverged');
   const saved=JSON.stringify(state);$('intro-undo').click();if(JSON.stringify(state)===saved)throw Error('Undo failed');$('intro-redo').click();if(JSON.stringify(state)!==saved)throw Error('Redo failed');clearRoomMotion();clearBoxMotion();render();
   try{checkLayout();}catch(e){if(!result.issues.includes(e.message))result.issues.push(e.message);}

@@ -307,7 +307,8 @@ function roomColor(roomId) {
   const room = map.rooms[roomId];
   // Possession changes the whole owned room, including shared recursive views.
   if (map.possessColor && map.possessable[room.owner]) {
-    return playerIds().some(entity => map.inside[entity] === roomId) ? map.playerColor : map.possessColor;
+    if (playerIds().some(entity => map.inside[entity] === roomId)) return map.playerColor;
+    return room.color === map.playerColor ? map.possessColor : room.color ?? map.possessColor;
   }
   return room.color ?? (roomId === 0 ? chapters[chapterIndex].color : '#79aedc');
 }
@@ -315,7 +316,10 @@ function roomColor(roomId) {
 function pieceColor(entity) {
   if (map.walls[entity]) return roomColor(state.positions[entity][0]);
   if (map.possessColor && map.possessable[entity]) {
-    return playerIds().includes(entity) ? map.playerColor : map.possessColor;
+    if (playerIds().includes(entity)) return map.playerColor;
+    if (map.inside[entity] >= 0) return roomColor(map.inside[entity]);
+    const base = map.pieceColors[entity];
+    return base && base !== map.playerColor ? base : map.possessColor;
   }
   const solid = map.inside[entity] < 0 || !roomHasPreview(map.inside[entity]);
   if (solid && playerIds().includes(entity)) return map.playerColor;
