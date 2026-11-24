@@ -69,6 +69,7 @@ const finishColor = '#fff2d9';
 let levelButtons = [];
 let chapterIndex = -1;
 const storageKey = 'sokoban-lab-box-intro-v1';
+const progressGenerationKey = 'sokoban-progress-generation-v1';
 const layoutRevision = 7;
 const moveKeys = { arrowup: 0, w: 0, arrowright: 1, d: 1, arrowdown: 2, s: 2, arrowleft: 3, a: 3 };
 let active = 0;
@@ -87,8 +88,10 @@ let boxMotion;
 let progressTimer;
 let pendingCheckpoint;
 let progressOperation = 0;
+let progressGeneration = 0;
 
 try {
+  progressGeneration = Number(localStorage.getItem(progressGenerationKey)) || 0;
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (saved?.revision === layoutRevision) pendingCheckpoint = saved.checkpoint;
   if (Number.isInteger(saved?.active) && levels[saved.active]) active = saved.active;
@@ -147,12 +150,13 @@ if (Number.isInteger(requestedLevel) && requestedChapter?.levels[requestedLevel 
 function saveProgress() {
   clearTimeout(progressTimer);
   try {
+    if ((Number(localStorage.getItem(progressGenerationKey)) || 0) > progressGeneration) return false;
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.revision === layoutRevision && Array.isArray(saved.complete)) {
+    if (saved?.revision === layoutRevision && Array.isArray(saved.complete) && (saved.generation ?? 0) === progressGeneration) {
       complete = levels.map((_, i) => Boolean(complete[i] || saved.complete[i]));
     }
     const checkpoint = { level: progressEntries[active].key, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) };
-    localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active, complete, checkpoint }));
+    localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active, complete, checkpoint, generation: progressGeneration }));
     return true;
   } catch { return false; /* The current session can still be played. */ }
 }
@@ -1357,7 +1361,7 @@ $('intro-preset-apply').addEventListener('click', () => {
     const preset = BoxProgress.preset(chapters, presetChapter.value, complete);
     const nextActive = preset.nextActive ?? active;
     const checkpoint = preset.nextActive === null ? { level: progressEntries[active].key, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) } : null;
-    try { localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: nextActive, complete: preset.complete, checkpoint })); }
+    try { localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: nextActive, complete: preset.complete, checkpoint, generation: progressGeneration })); }
     catch { throw Error('浏览器未能保存默认进度，请先导出备份并检查存储空间。'); }
     progressOperation++;
     complete = preset.complete;
@@ -1390,7 +1394,7 @@ progressFile.addEventListener('change', async () => {
     const merged = levels.map((_, i) => Boolean(complete[i] || imported.complete[i]));
     // Persist only after the entire file has passed validation, before changing the page.
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: imported.active, complete: merged, checkpoint: imported.checkpoint }));
+      localStorage.setItem(storageKey, JSON.stringify({ revision: layoutRevision, active: imported.active, complete: merged, checkpoint: imported.checkpoint, generation: progressGeneration }));
     } catch { throw Error('浏览器未能保存进度，导入未生效。请检查存储空间或浏览器设置。'); }
     complete = merged;
     openLevel(imported.active, imported.checkpoint);
@@ -1400,18 +1404,51 @@ progressFile.addEventListener('change', async () => {
     if (operation === progressOperation) progressStatus.textContent = error.message || '进度导入失败。';
   } finally { $('intro-progress-import').disabled = false; progressFile.value = ''; }
 });
+let deletionDraft = null;
+const backupSaved = $('intro-progress-backup-saved');
+const deletionFingerprint = () => JSON.stringify({ active, complete, state: BoxProgress.snapshot(map, state), mirrored: Boolean(playerViews.get(state)) });
 $('intro-progress-delete').addEventListener('click', () => {
-  progressStatus.textContent = '当前已开启进度保留。请先导出备份。';
+  deletionDraft = null; backupSaved.checked = false; $('intro-progress-clear').disabled = true; progressConfirm.hidden = true;
+  try {
+    if (!saveProgress()) throw Error('当前进度未能保存，未删除。请检查存储空间后重新导出。');
+    const prepared = globalThis.SavePreservation?.prepareProgressDeletion?.();
+    if (!prepared) throw Error('导出并删除功能尚未加载，请普通刷新后再试。进度未删除。');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(prepared.backup, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'sokoban-saves-backup-before-delete-' + Date.now() + '.json';
+    document.body.append(link);
+    try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+    deletionDraft = { ticket: prepared.ticket, fingerprint: deletionFingerprint() };
+    progressConfirm.hidden = false;
+    progressStatus.textContent = '已生成删除前备份。请确认文件确实保存后，再勾选下方选项并删除；未确认不会删除。';
+    backupSaved.focus();
+  } catch (error) { progressStatus.textContent = error.message || '备份导出失败，进度未删除。'; }
 });
-$('intro-progress-cancel').addEventListener('click', () => { progressConfirm.hidden = true; $('intro-progress-delete').focus(); });
+backupSaved.addEventListener('change', () => { $('intro-progress-clear').disabled = !deletionDraft || !backupSaved.checked; });
+$('intro-progress-cancel').addEventListener('click', () => {
+  deletionDraft = null; backupSaved.checked = false; $('intro-progress-clear').disabled = true;
+  progressConfirm.hidden = true; progressStatus.textContent = '已取消，进度未删除。'; $('intro-progress-delete').focus();
+});
 $('intro-progress-clear').addEventListener('click', () => {
-  progressStatus.textContent = '当前已开启进度保留，删除操作已停用。';
+  if (!deletionDraft || !backupSaved.checked) { progressStatus.textContent = '请先导出并确认备份已保存，进度未删除。'; return; }
+  try {
+    if (deletionDraft.fingerprint !== deletionFingerprint()) throw Error('导出后进度已变化，请重新导出再删除。');
+    const generation = SavePreservation.deleteExportedProgress(deletionDraft.ticket);
+    progressOperation++; clearTimeout(progressTimer); progressGeneration = generation; complete = [];
+    deletionDraft = null; backupSaved.checked = false; $('intro-progress-clear').disabled = true; progressConfirm.hidden = true;
+    openLevel(0);
+    progressStatus.textContent = '已导出并删除套箱进度及本地恢复副本，自制地图已保留。其他旧标签页请刷新后再继续。';
+  } catch (error) { progressStatus.textContent = error.message || '删除未完成，现有备份已保留。'; }
 });
 window.addEventListener('storage', event => {
+  if (event.key === progressGenerationKey && Number(event.newValue) > progressGeneration) {
+    progressGeneration = Number(event.newValue); complete = []; progressOperation++; clearTimeout(progressTimer);
+    deletionDraft = null; backupSaved.checked = false; $('intro-progress-clear').disabled = true; progressConfirm.hidden = true;
+    openLevel(0); progressStatus.textContent = '另一标签页已导出并删除进度，本页已同步重置。'; return;
+  }
   if (event.key !== storageKey || !event.newValue) return;
   try {
     const saved = JSON.parse(event.newValue);
-    if (saved?.revision === layoutRevision && Array.isArray(saved.complete)) {
+    if (saved?.revision === layoutRevision && Array.isArray(saved.complete) && (saved.generation ?? 0) === progressGeneration) {
       complete = levels.map((_, i) => Boolean(complete[i] || saved.complete[i]));
       render();
     }

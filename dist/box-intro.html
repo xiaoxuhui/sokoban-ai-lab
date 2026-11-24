@@ -8,7 +8,7 @@
   <title>套箱模式 · 入门</title>
   <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="box-intro.css?v=27">
-  <script src="save-preservation.js?v=3" defer></script>
+  <script src="save-preservation.js?v=4" defer></script>
   <script src="box-rooms.js?v=21" defer></script>
   <script src="box-levels.js?v=15" defer></script>
   <script src="box-clone-levels.js?v=1" defer></script>
@@ -23,7 +23,7 @@
   <script src="box-portals.js?v=8" defer></script>
   <script src="route-input.js?v=4" defer></script>
   <script src="box-progress.js?v=3" defer></script>
-  <script src="box-intro.js?v=52" defer></script>
+  <script src="box-intro.js?v=53" defer></script>
 </head>
 <body>
   <header class="top">
@@ -44,14 +44,15 @@
       <div class="tools-group">
         <button class="outline" id="intro-progress-export" type="button">导出进度</button>
         <button class="outline" id="intro-progress-import" type="button">导入进度</button>
-        <button class="outline" id="intro-progress-delete" type="button" disabled>进度已设为保留</button>
+        <button class="outline" id="intro-progress-delete" type="button">导出并删除</button>
         <input id="intro-progress-file" type="file" accept=".json,application/json" hidden>
       </div>
       <div class="intro-progress-confirm" id="intro-progress-confirm" hidden>
-        <p>删除全部章节的通关记录和当前局面？需要保留时，请先导出备份。</p>
+        <p>备份已生成。请先在设备上保存并检查备份文件；若下载被拦截，请取消，本次不会删除。确认后将清除套箱通关记录、当前局面及本地恢复副本，自制地图不受影响。</p>
+        <label><input id="intro-progress-backup-saved" type="checkbox"> 我已保存并检查备份文件</label>
         <div class="tools-group">
           <button class="outline" id="intro-progress-cancel" type="button">取消</button>
-          <button class="outline" id="intro-progress-clear" type="button">确认删除全部进度</button>
+          <button class="outline" id="intro-progress-clear" type="button" disabled>备份已保存，确认删除进度</button>
         </div>
       </div>
       <p class="secondary" id="intro-progress-status" role="status" aria-live="polite"></p>

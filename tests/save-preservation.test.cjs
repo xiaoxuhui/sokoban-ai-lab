@@ -24,3 +24,15 @@ test('Archiving failure retains the original instead of overwriting it',()=>{
  const b=browser({'sokoban-lab-levels-v1':'original'});b.storage.fail=true;
  assert.throws(()=>b.storage.setItem('sokoban-lab-levels-v1','replacement'));assert.equal(b.storage.getItem('sokoban-lab-levels-v1'),'original');
 });
+
+test('Deletion needs an export ticket, refuses changed progress and leaves other saves intact',()=>{
+ const b=browser({[key]:record([true]),'sokoban-lab-levels-v1':'my maps'}),api=b.context.SavePreservation;
+ assert.throws(()=>api.deleteExportedProgress({}));assert.ok(JSON.parse(b.storage.getItem(key)).complete[0]);
+ const expired=api.prepareProgressDeletion();b.storage.setItem(key,record([true,true]));assert.throws(()=>api.deleteExportedProgress(expired.ticket));
+ const exported=api.prepareProgressDeletion();assert.ok(JSON.parse(exported.backup.data[key]).complete[1]);
+ const epoch=api.deleteExportedProgress(exported.ticket);assert.equal(epoch,1);assert.equal(JSON.parse(b.storage.getItem(key)).complete.length,0);
+ assert.equal(b.storage.getItem('sokoban-lab-levels-v1'),'my maps');assert.equal(JSON.parse(b.storage.getItem(archiveKey)).items[key],undefined);
+ b.storage.setItem(key,record([true,true]));assert.equal(JSON.parse(b.storage.getItem(key)).complete.length,0,'A stale page must not resurrect deleted progress');
+ const fresh=browser(Object.fromEntries(b.storage.data));assert.equal(JSON.parse(fresh.storage.getItem(key)).complete.length,0,'Reload must not auto-restore deleted history');
+ assert.throws(()=>api.deleteExportedProgress(exported.ticket));
+});

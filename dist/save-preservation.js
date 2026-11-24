@@ -2,6 +2,7 @@
   'use strict';
   const progressKey = 'sokoban-lab-box-intro-v1';
   const archiveKey = 'sokoban-lab-preserved-saves-v1';
+  const generationKey = 'sokoban-progress-generation-v1';
   const isSave = key => typeof key === 'string' && key.startsWith('sokoban-lab-') && key !== archiveKey;
   let storage, originalSet, originalGet, originalRemove, originalClear;
   try {
@@ -13,12 +14,17 @@
   } catch { return; }
   const read = key => originalGet.call(storage, key);
   const write = (key, value) => originalSet.call(storage, key, value);
+  const generation = text => { try { const value = JSON.parse(text)?.generation; return Number.isSafeInteger(value) && value >= 0 ? value : 0; } catch { return 0; } };
+  const currentGeneration = () => Number(read(generationKey)) || 0;
+  const emptyProgress = value => JSON.stringify({ revision: 7, active: 0, complete: [], checkpoint: null, generation: value });
+  if (currentGeneration() > generation(read(progressKey))) write(progressKey, emptyProgress(currentGeneration()));
   let archive;
   try { archive = JSON.parse(read(archiveKey)); } catch { /* Keep unreadable raw data intact. */ }
   if (!archive || archive.version !== 1 || !archive.items || typeof archive.items !== 'object') archive = { version: 1, items: {} };
 
   function preserve(key, value) {
     if (!isSave(key) || value === null) return;
+    if (key === progressKey && generation(value) < currentGeneration()) return;
     try {
       const latest = JSON.parse(read(archiveKey));
       if (latest?.version === 1 && latest.items && typeof latest.items === 'object') archive = latest;
@@ -36,6 +42,8 @@
   function mergeProgress(oldText, newText) {
     try {
       const old = JSON.parse(oldText), next = JSON.parse(newText);
+      if (generation(oldText) > generation(newText)) return oldText;
+      if (generation(oldText) < generation(newText)) return newText;
       if (old?.revision === next?.revision && Array.isArray(old?.complete) && Array.isArray(next?.complete)) {
         next.complete = Array.from({ length: Math.max(old.complete.length, next.complete.length) }, (_, i) => Boolean(old.complete[i] || next.complete[i]));
         return JSON.stringify(next);
@@ -51,17 +59,18 @@
   }
   // Restore completion records still present in this browser's retained versions.
   for (const [key, versions] of Object.entries(archive.items)) {
-    if (isSave(key) && Array.isArray(versions) && versions.length && read(key) === null) {
+    if (isSave(key) && Array.isArray(versions) && versions.length && read(key) === null && (key !== progressKey || currentGeneration() === 0)) {
       try { write(key, versions.at(-1)); } catch { /* The retained copy can still be exported. */ }
     }
   }
   let recovered = read(progressKey);
-  for (const previous of Array.isArray(archive.items[progressKey]) ? archive.items[progressKey] : []) recovered = mergeProgress(previous, recovered);
+  for (const previous of Array.isArray(archive.items[progressKey]) ? archive.items[progressKey] : []) if (generation(previous) === currentGeneration()) recovered = mergeProgress(previous, recovered);
   if (recovered !== null && recovered !== read(progressKey)) try { write(progressKey, recovered); } catch { /* The archive remains available. */ }
 
   Storage.prototype.setItem = function (key, value) {
     if (this !== storage || !isSave(String(key))) return originalSet.call(this, key, value);
     const name = String(key), old = read(name);
+    if (name === progressKey && generation(String(value)) < currentGeneration()) return;
     // If archiving fails, retain the old save instead of silently replacing it.
     preserve(name, old);
     const next = name === progressKey ? mergeProgress(old, String(value)) : String(value);
@@ -85,6 +94,34 @@
       if (isSave(key)) data[key] = read(key);
     }
     return { kind: 'sokoban-lab-emergency-backup', version: 1, exportedAt: new Date().toISOString(), data, preserved: archive.items };
+  }
+
+  const deletionTickets = new WeakMap();
+  function prepareProgressDeletion() {
+    const contents = backup(), ticket = {};
+    deletionTickets.set(ticket, { progress: read(progressKey), history: JSON.stringify(contents.preserved[progressKey] ?? []) });
+    return { ticket, backup: contents };
+  }
+  function deleteExportedProgress(ticket) {
+    const exported = ticket && deletionTickets.get(ticket);
+    if (!exported) throw Error('请先导出备份，再确认删除。');
+    const latest = JSON.parse(read(archiveKey) || '{"version":1,"items":{}}');
+    if (exported.progress !== read(progressKey) || exported.history !== JSON.stringify(latest.items?.[progressKey] ?? [])) throw Error('导出后进度已变化，请重新导出再删除。');
+    const nextGeneration = currentGeneration() + 1;
+    const { [progressKey]: removed, ...remaining } = latest.items ?? {};
+    // Do not remove any record until both retained-history and reset writes can succeed.
+    const oldArchive = read(archiveKey), oldProgress = read(progressKey), oldGeneration = read(generationKey);
+    try {
+      write(archiveKey, JSON.stringify({ ...latest, items: remaining }));
+      write(progressKey, emptyProgress(nextGeneration));
+      write(generationKey, String(nextGeneration));
+    } catch (error) {
+      try { if (oldArchive !== null) write(archiveKey, oldArchive); if (oldProgress !== null) write(progressKey, oldProgress); if (oldGeneration !== null) write(generationKey, oldGeneration); } catch { /* Keep the exported backup available. */ }
+      throw Error('浏览器未能完成删除，现有备份仍可保留。');
+    }
+    archive = { ...latest, items: remaining };
+    deletionTickets.delete(ticket);
+    return nextGeneration;
   }
 
   const panel = document.createElement('aside');
@@ -146,7 +183,7 @@
   function recoveryRecords() {
     let retained;
     try { retained = JSON.parse(read(archiveKey))?.items?.[progressKey]; } catch { /* Current record remains available. */ }
-    return [...new Set([read(progressKey), ...(Array.isArray(retained) ? retained : [])].filter(value => typeof value === 'string'))];
+    return [...new Set([read(progressKey), ...(Array.isArray(retained) ? retained : [])].filter(value => typeof value === 'string' && generation(value) === currentGeneration()))];
   }
   const inspect = () => {
     const records = recoveryRecords().flatMap(text => {
@@ -173,6 +210,6 @@
   setTimeout(() => {
     try { if (Object.keys(backup().data).length && !sessionStorage.getItem(once)) { sessionStorage.setItem(once, '1'); download(); } } catch { /* Manual export remains available. */ }
   }, 0);
-  window.SavePreservation = { backup, mergeProgress, recoveryRecords,
+  window.SavePreservation = { backup, mergeProgress, recoveryRecords, prepareProgressDeletion, deleteExportedProgress,
     registerProgressRecovery(callback) { progressRecovery = callback; link.hidden = true; inspect(); } };
 })();
