@@ -42,3 +42,20 @@ test('Invalid or unrelated files and corrupt checkpoints are rejected before any
  }
  assert.equal(backup.completed.length,1);assert.deepEqual(backup.checkpoint.state.positions,map.initial.positions);
 });
+
+test('Emergency all-save files merge retained completion records and keep the current checkpoint',()=>{
+ const map=B.compile(entries[0].level),state=B.step(map,map.initial,0),key='sokoban-lab-box-intro-v1';
+ const current={revision:7,active:0,complete:[true],checkpoint:{level:entries[0].key,state:P.snapshot(map,state),mirrored:false}};
+ const backup={kind:'sokoban-lab-emergency-backup',version:1,data:{[key]:JSON.stringify(current)},preserved:{[key]:[JSON.stringify({revision:7,active:0,complete:[false,true]})]}};
+ const restored=P.decode(JSON.stringify(backup),chapters,B.compile);
+ assert.equal(restored.complete[0],true);assert.equal(restored.complete[1],true);assert.equal(restored.checkpoint.state.moves,1);
+});
+
+test('History recovery respects previous level-number corrections and never loses current completion flags',()=>{
+ const cycleStart=chapters.slice(0,chapters.findIndex(c=>c.id==='cycle')).reduce((n,c)=>n+c.levels.length,0);
+ const older=Array(entries.length).fill(false);older[cycleStart+8]=true;
+ const current=Array(entries.length).fill(false);current[0]=true;
+ const restored=P.recover(chapters,[JSON.stringify({revision:7,complete:current}),JSON.stringify({revision:6,complete:older})]);
+ assert.equal(restored.complete[0],true);assert.equal(restored.complete[cycleStart+9],true);assert.equal(restored.complete[cycleStart+8],false);
+ assert.throws(()=>P.recover(chapters,['invalid','{}']));
+});

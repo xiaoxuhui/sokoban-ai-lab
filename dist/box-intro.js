@@ -1414,6 +1414,13 @@ document.addEventListener('keydown', event => {
 });
 
 openLevel(active, pendingCheckpoint);
+globalThis.SavePreservation?.registerProgressRecovery?.(records => {
+  const recovered = BoxProgress.recover(chapters, records), previous = complete;
+  complete = levels.map((_, i) => Boolean(complete[i] || recovered.complete[i]));
+  if (!saveProgress()) { complete = previous; throw Error('浏览器未能保存恢复结果，请先导出备份并检查存储空间。'); }
+  render();
+  return complete.filter(Boolean).length;
+});
 new ResizeObserver(() => render()).observe(stage);
 routeInput = RouteInput.mount($('route-input'), {
   playerSelection: false,

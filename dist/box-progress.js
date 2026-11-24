@@ -53,9 +53,43 @@
     };
   }
 
+  function legacy(chapters, text) {
+    let saved;
+    try { saved = typeof text === 'string' ? JSON.parse(text) : text; } catch { return null; }
+    if (![2, 3, 4, 5, 6, 7].includes(saved?.revision) || !Array.isArray(saved.complete)) return null;
+    const entries = catalog(chapters), complete = entries.map((_, i) => Boolean(saved.complete[i]));
+    let active = Number.isInteger(saved.active) && entries[saved.active] ? saved.active : 0;
+    const swap = (chapter, a, b) => {
+      const start = chapters.slice(0, chapters.findIndex(c => c.id === chapter)).reduce((sum, c) => sum + c.levels.length, 0);
+      const left = start + a - 1, right = start + b - 1;
+      [complete[left], complete[right]] = [complete[right], complete[left]];
+      if (active === left) active = right; else if (active === right) active = left;
+    };
+    // Match the historical corrections already applied by the page loader.
+    if (saved.revision === 2) swap('reference', 7, 10);
+    if ([2, 3].includes(saved.revision)) swap('swap', 3, 4);
+    if ([2, 3, 4, 5].includes(saved.revision)) swap('flip', 15, 16);
+    if (saved.revision === 6) swap('cycle', 9, 10);
+    return { active, complete, checkpoint: saved.revision === 7 ? saved.checkpoint ?? null : null };
+  }
+
+  function recover(chapters, texts) {
+    const records = texts.map(text => legacy(chapters, text)).filter(Boolean);
+    if (!records.length) throw Error('没有找到可读取的旧进度。可继续查找下载文件或旧标签页。');
+    return { ...records[0], complete: catalog(chapters).map((_, i) => records.some(record => record.complete[i])) };
+  }
+
   function decode(text, chapters, compile) {
     let backup;
     try { backup = JSON.parse(text); } catch { throw Error('无法读取进度文件，请选择导出的 JSON 备份。'); }
+    if (backup?.kind === 'sokoban-lab-emergency-backup' && backup.version === 1) {
+      const key = 'sokoban-lab-box-intro-v1';
+      const retained = backup.preserved?.[key];
+      const texts = [backup.data?.[key], ...(Array.isArray(retained) ? retained : [])].filter(value => typeof value === 'string');
+      const found = recover(chapters, texts), entries = catalog(chapters);
+      backup = { kind: 'sokoban-box-progress', version: 1, active: entries[found.active].key,
+        completed: entries.flatMap((entry, i) => found.complete[i] ? [entry.key] : []), checkpoint: found.checkpoint };
+    }
     if (backup?.kind !== 'sokoban-box-progress' || backup.version !== 1 || !Array.isArray(backup.completed)) {
       throw Error('这不是支持的套箱进度备份。');
     }
@@ -73,7 +107,7 @@
     return { active, complete: entries.map(entry => completed.has(entry.key)), checkpoint };
   }
 
-  const api = { catalog, snapshot, restore, encode, decode };
+  const api = { catalog, snapshot, restore, encode, decode, legacy, recover };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BoxProgress = api;
 })(globalThis);

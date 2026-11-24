@@ -23,11 +23,18 @@ const timer=setTimeout(()=>{console.error('Progress QA timeout');browser.kill();
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:1100,deviceScaleFactor:1,mobile:false},session);await send('Page.navigate',{url:'file:///'+file.replace(/\\/g,'/')},session);await ready();await evaluate(hooks);
  await evaluate(`(async()=>{
  qaAssert(complete[0]===true,'Legacy completion lost');qaAssert(state===map.initial,'Legacy save should start normally');
+ qaAssert(document.querySelector('#save-recovery-guide').textContent.includes('Ctrl+F5'),'Refresh tutorial missing');
+ const archiveKey='sokoban-lab-preserved-saves-v1',retained=JSON.parse(localStorage.getItem(archiveKey)),missing=Array(levels.length).fill(false);missing[20]=true;
+ retained.items[storageKey].push(JSON.stringify({revision:7,active:0,complete:missing}));localStorage.setItem(archiveKey,JSON.stringify(retained));
+ document.querySelector('#save-recovery-scan').click();qaAssert(!document.querySelector('#save-recovery-restore').disabled,'Recovery action unavailable');
+ document.querySelector('#save-recovery-restore').click();qaAssert(complete[20]===true&&complete[0]===true,'Recovery did not merge retained completions');
+ qaAssert(document.querySelector('#save-recovery-status').textContent.includes('恢复完成'),'Recovery result not shown');
  document.querySelector('#intro-progress').open=true;complete[5]=true;move(0);window.qaSavedPositions=JSON.stringify(state.positions);window.qaBackup=await qaExport();
  qaAssert(qaBackup.checkpoint.state.moves===1,'Export missed current move');qaAssert(qaFilename.endsWith('.json'),'No JSON download name');
  complete[8]=true;move(0);await qaImport(qaBackup);
  qaAssert(state.moves===1&&JSON.stringify(state.positions)===qaSavedPositions,'Import did not restore board');qaAssert(complete[0]&&complete[5]&&complete[8],'Import failed to merge completions');
  qaAssert(document.querySelector('#intro-progress-status').textContent.includes('导入成功'),'Import feedback missing');
+ await qaImport(SavePreservation.backup());qaAssert(complete[20]===true&&state.moves===1,'All-save backup could not be imported');
  })()`);
  await send('Page.reload',{},session);await ready();await evaluate(hooks);
  await evaluate(`(async()=>{
