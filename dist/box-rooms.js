@@ -2,8 +2,10 @@
   'use strict';
 
   const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const infinite = () => typeof module === 'object' ? require('./box-infinite.js') : root.BoxInfinite;
 
   function compile(level) {
+    if (level.native) return infinite().compile(level);
     const definitions = { root: level.rows, ...level.rooms };
     const names = Object.keys(definitions);
     const roomIds = new Map(names.map((name, index) => [name, index]));
@@ -86,6 +88,7 @@
   const matches = (position, room, x, y) => position[0] === room && position[1] === x && position[2] === y;
 
   function placed(map, state) {
+    if (map.nativeSource) infinite().sync(map, state);
     const players = state.players ?? map.players;
     return map.goals.filter(([room, x, y]) => state.positions.some((position, id) => !map.walls[id] && !players.includes(id) && matches(position, room, x, y))).length;
   }
@@ -95,6 +98,7 @@
   }
 
   function step(map, state, direction) {
+    if (map.nativeSource) return infinite().step(map, state, direction);
     if (!directions[direction]) return state;
     const roster = state.players ?? map.players;
     let next = state;
@@ -256,7 +260,8 @@
     return { ...state, positions, flipped, moves: state.moves + 1, pushes: state.pushes + Number(pushed), crossings, transfers, ...(map.possessionEnabled ? { possession: null } : {}) };
   }
 
-  const api = { compile, placed, step, won };
+  const sync = (map, state) => { if (map.nativeSource) infinite().sync(map, state); };
+  const api = { compile, placed, step, won, sync };
   if (typeof module === 'object') module.exports = api;
   else root.BoxRooms = api;
 })(globalThis);

@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(base+f,'utf8'),script=s=>'<script>'+s.replace(/<\/
 const fixture=require('../tests/fixtures/box-campaign-routes.json'),routes=[];
 for(const [chapter,entries]of Object.entries(fixture))for(const [i,entry]of entries.entries())routes.push({chapter,n:i+1,index:routes.length,solved:true,...entry});
 const boot="const qaStore={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});Object.defineProperty(window,'sessionStorage',{value:{getItem:k=>qaStore[k]??null,setItem:(k,v)=>qaStore[k]=v,removeItem:k=>delete qaStore[k]}});window.addEventListener('error',e=>document.documentElement.setAttribute('data-qa-result',JSON.stringify({error:e.message,at:e.lineno})));";
-const files=['box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-color-data.js','box-portals.js','route-input.js','box-progress.js','box-intro.js'];
+const files=['box-infinite.js','box-rooms.js','box-levels.js','box-clone-levels.js','box-transfer-levels.js','box-open-levels.js','box-flip-levels.js','box-cycle-levels.js','box-player-levels.js','box-possess-levels.js','box-wall-levels.js','box-infinite-levels.js','box-color-data.js','box-portals.js','route-input.js','box-progress.js','box-intro.js'];
 let template=read('box-intro.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link[^>]*rel="stylesheet"[^>]*>/gi,'');
 template=template.replace('</head>','<style>'+read('style.css')+read('box-intro.css')+'</style></head>');
 async function runBrowser(file,width,chapter){
@@ -49,6 +49,7 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
  const entries=${JSON.stringify(selected)},results=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const entry of entries){const result={chapter:entry.chapter,n:entry.n,steps:0,issues:[]};try{
   openLevel(entry.index);await wait(25);
+  if($('intro-chapter').options.length!==chapters.length||Number($('intro-chapter').value)!==chapterIndex)throw Error('Chapter selector does not expose every chapter');
   if(document.querySelector('#intro-player-options,#intro-player-mode,#intro-active-player'))throw Error('Player switching must only exist in classic mode');
   if(document.querySelector('.route-help').textContent.includes('P1'))throw Error('Nested route help still offers player selection');
   if(map.players.length>1){
@@ -74,7 +75,7 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
   const checkColors=()=>{
    const viewed=inspectedRoom??state.positions[state.activePlayer??playerIds()[0]][0],room=map.rooms[viewed];
    const colorBytes=value=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3);};
-   const expected=globalThis.BoxCampaignColors[entry.chapter][entry.n-1];
+   const expected=globalThis.BoxCampaignColors[entry.chapter]?.[entry.n-1]??{colors:Object.fromEntries(map.rooms.map(r=>[r.name,r.color]))};
    if(room.color!==expected.colors[room.name])throw Error('Room lost original palette');
    if(board.style.getPropertyValue('--room-color')!==roomColor(viewed))throw Error('Room wall CSS retained previous control color');
    if(board.style.getPropertyValue('--room-floor')!==floorColor(viewed))throw Error('Room floor CSS retained previous color');
@@ -90,7 +91,7 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
     }
    }
    const flat=document.createElement('canvas');drawRoomMap(flat,viewed,20,false,false);const ctx=flat.getContext('2d');
-   for(const[entity,[r,x,y]]of state.positions.entries())if(r===viewed){const wanted=colorBytes(pieceColor(entity)).map(v=>map.clones[entity]?Math.round(v*.78+255*.22):v),pixel=ctx.getImageData(x*20+10,y*20+14,1,1).data;if(wanted.some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Nested preview uses wrong body color '+entity);}
+   for(const[entity,[r,x,y]]of state.positions.entries())if(r===viewed&&!infiniteLabel(entity)){const wanted=colorBytes(pieceColor(entity)).map(v=>map.clones[entity]?Math.round(v*.78+255*.22):v),pixel=ctx.getImageData(x*20+10,y*20+14,1,1).data;if(wanted.some((v,c)=>Math.abs(v-pixel[c])>1))throw Error('Nested preview uses wrong body color '+entity);}
   };
   checkColors();
   const checkPossessSeven=()=>{
@@ -153,6 +154,7 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
   if(!entry.solved){result.unsolved=true;results.push(result);continue;}
   let sim=state,visual='';
   for(const d of entry.route){const direction='URDL'.indexOf(d),v=Boolean(playerViews.get(sim))&&direction%2?direction^2:direction;visual+='WDSA'[v];const next=step(map,sim,direction);if(next===sim)throw Error('Reference route blocked');playerViews.set(next,viewAfterCrossings(sim,next));sim=next;}
+  BoxRooms.sync(map,state);
   const input=$('route-input').querySelector('textarea'),load=$('route-input').querySelector('.route-load'),next=$('route-input').querySelector('.route-next');
   input.value=visual;load.click();
   let animated=false;
@@ -160,6 +162,21 @@ for(const chapter of [...new Set(routes.map(r=>r.chapter))].filter(ch=>!only||ch
    const before=state;if(next.disabled)throw Error('Single-step stopped early '+i);next.click();if(state===before)throw Error('Single-step did not execute '+i+' '+$('route-input').querySelector('.route-status').textContent);result.steps++;
    if(!animated&&(state.crossings?.length||state.transfers?.length)){await wait(280);animated=true;}
    clearRoomMotion();clearBoxMotion();
+   if(map.nativeSource){
+    render();checkColors();await checkTerrain();
+    if(state.native.cells.length!==before.native.cells.length){
+     const current=JSON.stringify(state);$('intro-undo').click();clearRoomMotion();clearBoxMotion();render();
+     if(JSON.stringify(state.native)!==JSON.stringify(before.native))throw Error('Undo did not remove generated infinite rooms');
+     await checkTerrain();checkColors();
+     $('intro-redo').click();clearRoomMotion();clearBoxMotion();render();
+     if(JSON.stringify(state)!==current)throw Error('Redo did not restore generated infinite rooms');
+    }
+    const checkpoint={state:BoxProgress.snapshot(map,state),mirrored:Boolean(playerViews.get(state))};
+    const restored=BoxProgress.restore(map,JSON.parse(JSON.stringify(checkpoint)));
+    if(JSON.stringify(restored.native)!==JSON.stringify(state.native))throw Error('Infinite checkpoint lost dynamic rooms');
+    BoxRooms.sync(map,state);
+    if(!document.querySelector('#intro-convert').hidden)throw Error('Infinite chapter offers unsupported portal conversion');
+   }
    checkPossessSeven();
    if(entry.chapter==='possess'&&entry.n===7){
     if(i===13)await capturePossessSeven('step14');

@@ -1,0 +1,307 @@
+{
+  "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english",
+  "nativeSource": "https://github.com/hotwords123/parabox/tree/main/levels/vanilla",
+  "method": "Each numbered guide route (whitespace and achievement marker removed) uniquely matches exactly one local .solution. All 49 exact matches; no filename-order inference.",
+  "chapters": {
+    "infiniteExit": [
+      {
+        "n": 1,
+        "file": "iexit_just_push_out",
+        "challenge": false,
+        "inputs": 28
+      },
+      {
+        "n": 2,
+        "file": "iexit_garbage_dump_0",
+        "challenge": false,
+        "inputs": 53
+      },
+      {
+        "n": 3,
+        "file": "iexit_garbage_dump",
+        "challenge": false,
+        "inputs": 15
+      },
+      {
+        "n": 4,
+        "file": "vanilla_inf_exit",
+        "challenge": true,
+        "inputs": 32
+      },
+      {
+        "n": 5,
+        "file": "infexit_ref_first",
+        "challenge": false,
+        "inputs": 23
+      },
+      {
+        "n": 6,
+        "file": "infexit_help_out",
+        "challenge": false,
+        "inputs": 52
+      },
+      {
+        "n": 7,
+        "file": "iexit_peel",
+        "challenge": false,
+        "inputs": 46
+      },
+      {
+        "n": 8,
+        "file": "infexit_cannon",
+        "challenge": false,
+        "inputs": 60
+      },
+      {
+        "n": 9,
+        "file": "infexit_walk_out_reposition_d",
+        "challenge": false,
+        "inputs": 61
+      },
+      {
+        "n": 10,
+        "file": "infexit_off_wall",
+        "challenge": true,
+        "inputs": 54
+      },
+      {
+        "n": 11,
+        "file": "infexit_two_cannons_d",
+        "challenge": true,
+        "inputs": 60
+      },
+      {
+        "n": 12,
+        "file": "iexit_clone_peel_b",
+        "challenge": false,
+        "inputs": 62
+      },
+      {
+        "n": 13,
+        "file": "inf_cannon_d",
+        "challenge": false,
+        "inputs": 53
+      },
+      {
+        "n": 14,
+        "file": "infexit_round_corner_d",
+        "challenge": true,
+        "inputs": 47
+      },
+      {
+        "n": 15,
+        "file": "infexit_round_corner_2_d",
+        "challenge": true,
+        "inputs": 78
+      },
+      {
+        "n": 16,
+        "file": "playerr_iexit_carousel_d",
+        "challenge": true,
+        "inputs": 77
+      },
+      {
+        "n": 17,
+        "file": "infexit_transfer_posseses",
+        "challenge": true,
+        "inputs": 43
+      },
+      {
+        "n": 18,
+        "file": "inf_placeholder",
+        "challenge": true,
+        "inputs": 98
+      }
+    ],
+    "infiniteEnter": [
+      {
+        "n": 1,
+        "file": "ienter_just_ienter",
+        "challenge": false,
+        "inputs": 24
+      },
+      {
+        "n": 2,
+        "file": "ienter_clone_setup_0",
+        "challenge": false,
+        "inputs": 16
+      },
+      {
+        "n": 3,
+        "file": "ienter_send_block",
+        "challenge": false,
+        "inputs": 31
+      },
+      {
+        "n": 4,
+        "file": "ienter_clone_setup",
+        "challenge": false,
+        "inputs": 27
+      },
+      {
+        "n": 5,
+        "file": "ienter_clone_setup_alt",
+        "challenge": false,
+        "inputs": 27
+      },
+      {
+        "n": 6,
+        "file": "inf_zone_rescue",
+        "challenge": true,
+        "inputs": 71
+      },
+      {
+        "n": 7,
+        "file": "infenter_poswall_setup",
+        "challenge": true,
+        "inputs": 49
+      },
+      {
+        "n": 8,
+        "file": "infenter_peel_0",
+        "challenge": false,
+        "inputs": 32
+      },
+      {
+        "n": 9,
+        "file": "infenter_peel",
+        "challenge": false,
+        "inputs": 46
+      },
+      {
+        "n": 10,
+        "file": "inf_eat",
+        "challenge": true,
+        "inputs": 65
+      },
+      {
+        "n": 11,
+        "file": "infenter_pick_corner_v2",
+        "challenge": true,
+        "inputs": 82
+      },
+      {
+        "n": 12,
+        "file": "infenter_first_2",
+        "challenge": false,
+        "inputs": 79
+      },
+      {
+        "n": 13,
+        "file": "infenter_line",
+        "challenge": false,
+        "inputs": 47
+      },
+      {
+        "n": 14,
+        "file": "infenter_line_both_sides",
+        "challenge": true,
+        "inputs": 62
+      },
+      {
+        "n": 15,
+        "file": "ienter_ref_setups",
+        "challenge": true,
+        "inputs": 207
+      },
+      {
+        "n": 16,
+        "file": "infenter_toggle",
+        "challenge": true,
+        "inputs": 84
+      },
+      {
+        "n": 17,
+        "file": "iboth_ref_easy_d",
+        "challenge": false,
+        "inputs": 55
+      },
+      {
+        "n": 18,
+        "file": "iboth_ref_peel_d_v2",
+        "challenge": true,
+        "inputs": 126
+      },
+      {
+        "n": 19,
+        "file": "iboth_peel",
+        "challenge": true,
+        "inputs": 34
+      },
+      {
+        "n": 20,
+        "file": "playerr_ienter",
+        "challenge": true,
+        "inputs": 38
+      }
+    ],
+    "multiInfinite": [
+      {
+        "n": 1,
+        "file": "iiexit_intro_0_zone",
+        "challenge": false,
+        "inputs": 28
+      },
+      {
+        "n": 2,
+        "file": "iiexit_intro_0",
+        "challenge": false,
+        "inputs": 9
+      },
+      {
+        "n": 3,
+        "file": "iiexit_intro",
+        "challenge": false,
+        "inputs": 44
+      },
+      {
+        "n": 4,
+        "file": "iiexit_peel",
+        "challenge": false,
+        "inputs": 60
+      },
+      {
+        "n": 5,
+        "file": "iiexit_line",
+        "challenge": false,
+        "inputs": 54
+      },
+      {
+        "n": 6,
+        "file": "iiexit_pack",
+        "challenge": true,
+        "inputs": 63
+      },
+      {
+        "n": 7,
+        "file": "iiexit_round_corners",
+        "challenge": true,
+        "inputs": 136
+      },
+      {
+        "n": 8,
+        "file": "iienter",
+        "challenge": false,
+        "inputs": 67
+      },
+      {
+        "n": 9,
+        "file": "iienter_bookmark_lite",
+        "challenge": false,
+        "inputs": 129
+      },
+      {
+        "n": 10,
+        "file": "iienter_hungry",
+        "challenge": false,
+        "inputs": 101
+      },
+      {
+        "n": 11,
+        "file": "iii",
+        "challenge": false,
+        "inputs": 91
+      }
+    ]
+  }
+}

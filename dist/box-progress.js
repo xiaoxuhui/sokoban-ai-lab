@@ -18,6 +18,7 @@
       positions: state.positions.map(position => position.slice()),
       flipped: (state.flipped ?? map.flipped).slice(),
       moves: state.moves, pushes: state.pushes,
+      ...(map.nativeSource ? { native: JSON.parse(JSON.stringify(state.native)) } : {}),
       ...(map.possessionEnabled ? { players: (state.players ?? map.players).slice(), activePlayer: state.activePlayer ?? map.players[0] } : {}),
     };
   }
@@ -25,6 +26,10 @@
   function restore(map, checkpoint) {
     const saved = checkpoint?.state;
     const fail = () => { throw Error('备份中的棋盘局面无效，未导入。'); };
+    if (map.nativeSource) {
+      if (typeof checkpoint.mirrored !== 'boolean') fail();
+      return (typeof module === 'object' ? require('./box-infinite.js') : root.BoxInfinite).restore(map, saved);
+    }
     if (!saved || !Array.isArray(saved.positions) || saved.positions.length !== map.initial.positions.length ||
       !Array.isArray(saved.flipped) || saved.flipped.length !== map.flipped.length || saved.flipped.some(v => typeof v !== 'boolean') ||
       !Number.isSafeInteger(saved.moves) || saved.moves < 0 || !Number.isSafeInteger(saved.pushes) || saved.pushes < 0 ||

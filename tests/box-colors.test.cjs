@@ -13,7 +13,7 @@ for(const[ci,chapter]of chapters.entries())for(const[index,level]of chapter.leve
  const previous=approved[ci].levels[index],map=B.compile(level);
  for(const room of map.rooms){
   assert.match(room.color,/^#[0-9a-f]{6}$/);
-  if(!['cycle','player','possess','wall'].includes(chapter.id)&&!(chapter.id==='transfer'&&index===26))assert.equal(room.color,previous.colors?.[room.name]??(room.name==='root'?chapter.color:'#79aedc'),'Preserve visually matching room palettes');
+  if(!level.native&&!['cycle','player','possess','wall'].includes(chapter.id)&&!(chapter.id==='transfer'&&index===26))assert.equal(room.color,previous.colors?.[room.name]??(room.name==='root'?chapter.color:'#79aedc'),'Preserve visually matching room palettes');
  }
  assert.match(map.playerColor,/^#[0-9a-f]{6}$/);
  assert.equal(map.pieceColors.length,map.initial.positions.length);

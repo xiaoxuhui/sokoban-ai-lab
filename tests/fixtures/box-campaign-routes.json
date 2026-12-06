@@ -1024,5 +1024,256 @@
       "route": "UURRRRDLURDLDDDLLLURDUURRULLLURDLDRDRUUU",
       "source": "existing regression route"
     }
+  ],
+  "infiniteExit": [
+    {
+      "route": "RRRLLDDDUUDLLLLLLRRRRUULLLLU",
+      "sourceFile": "iexit_just_push_out",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDDDDURRRUUUUUULDDDDDDDDUURRUUUULDDLDDDDDRUUUUUUULLLD",
+      "sourceFile": "iexit_garbage_dump_0",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDLLDRRRUURDDDR",
+      "sourceFile": "iexit_garbage_dump",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "UUULLURDDDDRRRUULUULDLURRDDRUUUR",
+      "sourceFile": "vanilla_inf_exit",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLDDRRRRRRULDRDDLLURRUR",
+      "sourceFile": "infexit_ref_first",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RUUULULURRRRRLLLLDDDDDDDDRUULLLLULDDDDDDDDDLURURDDRD",
+      "sourceFile": "infexit_help_out",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RUUUUUDDDLDRRRRRDRUUUUULUUDDDLDRRUURRRRRUUUURR",
+      "sourceFile": "iexit_peel",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LUURRURDDLDRUUULLLLLLDURRURRRRRLLLLDLLLDDDUUURRRRRRDDDRLLLLD",
+      "sourceFile": "infexit_cannon",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "ULLDLDRRRDRRLLRUURRRRDDDLDLUUURULLLDLULUUDRRUURRRDDDDLDRURRRD",
+      "sourceFile": "infexit_walk_out_reposition_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDRRDDDRRRRLLLDLUUULUUDLLUULLLURDDDLDRRRURRLLLDDRRRRDD",
+      "sourceFile": "infexit_off_wall",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RUULLULDRDLLLRUUDDDDDRDRUUUUUUULDLUURDLLLLLLLRRUUUUUURRRDDDD",
+      "sourceFile": "infexit_two_cannons_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DLLUUDDRRDDRRLRRURDDDDDLDRRRURRDLULLRRRDRUDRURRDLLLURDLDRDRUUU",
+      "sourceFile": "iexit_clone_peel_b",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DRRURULLURRDRUUDLURRRRDRUUURULLULDRRRULLLRDDDRDRDRDRD",
+      "sourceFile": "inf_cannon_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RDDLLLULDULLURRRURDLDRUURDDDDDDRDLULDRRDLULDDLD",
+      "sourceFile": "infexit_round_corner_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LUUULURRDDDDDDLULURRDDRUULURRRLLUUUULUURDRUUUUULLDDDDDDRRRRLLLUUUUUUUUUUUURRRR",
+      "sourceFile": "infexit_round_corner_2_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DRDDRRRULLULLDDRRUUULDDLDULLDDRRRRUUUURDDDDDLDRRRLLLDRRRRLUURDRDLLDRDRUUULURR",
+      "sourceFile": "playerr_iexit_carousel_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LDDDRULURRRRDLLDLUUUURRDDLDRRLLLLUUUUUDLUUU",
+      "sourceFile": "infexit_transfer_posseses",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDRRDDDDRDDDRDLULDDRDLLLUUDDDDDDDLDRRURDLLLDDLDRURDDDDDLDRRRRLLULDDDDLDRRRUULDDLDRURDDDDDDLDDRDDUU",
+      "sourceFile": "inf_placeholder",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    }
+  ],
+  "infiniteEnter": [
+    {
+      "route": "LLLUURRDDLLDRRURDUDDDDDD",
+      "sourceFile": "ienter_just_ienter",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDDLLLRUUULDDDDD",
+      "sourceFile": "ienter_clone_setup_0",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RRRUURULLLDRDRUULURRDDRRLLUUURR",
+      "sourceFile": "ienter_send_block",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "UURDRDLLUULDDDURRRDLLULDDDD",
+      "sourceFile": "ienter_clone_setup",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "UULDLDRRUURDDDULLLDRRURDDDD",
+      "sourceFile": "ienter_clone_setup_alt",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLDRURDURRDLULDDDDDRRRULLDLDDLDRRURDDDULLLDRURDRRDLLDLUUUULURRURDLDRRDD",
+      "sourceFile": "inf_zone_rescue",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LDDRDLULDRULLDDRRRLULDRRRUUUULDDDRDLLDLLLLLURDRRU",
+      "sourceFile": "infenter_poswall_setup",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDDLDDDUULLDDLUUUDLLDDDLRLLLDLUU",
+      "sourceFile": "infenter_peel_0",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LDDDRRUULLLLUUUDUULLLLUUUULULLDDRRDRRULLRLLUUL",
+      "sourceFile": "infenter_peel",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LUUURDDDLDRUUUURDDRRULULDDDURRDLULDLDDRUUUULURRRDRULLLLLDDDLLUULL",
+      "sourceFile": "inf_eat",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LUUULDURRRDLLULDDDLDRURDDDLDRDDLLULLULLDRRRRRDDRDDDUUUULURRDDLDDLDDRUUUUDLLDDDDLLL",
+      "sourceFile": "infenter_pick_corner_v2",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLLUUUUULURURDDRDLLLLDDRRUDLLLDDRRLLRDDLLLDDRDDDLDRRDRURULLULDDDDRDRRDDLLLDDDLL",
+      "sourceFile": "infenter_first_2",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDRRDLLLLLLUULLLLLLLDLULULLLLDRRRRRLUURDLDRRRUU",
+      "sourceFile": "infenter_line",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RRRRURDLDRLDLDRRRDRULLLUUUURRDRDLLULDDDLLURULLULDLLRLUURDLDRRL",
+      "sourceFile": "infenter_line_both_sides",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RRDDLULLDLDRUURDDDRRRULLRRRDDDDDDDDLLLLULLLLLUUDLDRRRRURDDDLDDDDDLLLULLLLLULURDLLDLUURUUUUULLDDDRURDRDLLULDDDRDDLLLLULLLLLDDRRRDDLDRRDLUULURRDDDRUUURRRRUULDRDLLLLRDLUUURULLLLLLRLRUULLDDLDRURDLLDRDRRDDDLLLLLD",
+      "sourceFile": "ienter_ref_setups",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "UURDLUURULLUDDLUURULDDDDLLDDUDDDDRRURUUUDRDLLDDLLDDDLURRRLLLDDDRDLUUDRUULDDDDLLDDDDD",
+      "sourceFile": "infenter_toggle",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDLLLLLURDDDDDDLDRRRRRDRUUUUUUURULDDDLLLLUURULLURDDDRDL",
+      "sourceFile": "iboth_ref_easy_d",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLLLLLRRURDDLDRRRRRRDRRLLULDDDRRRRLLLDDLLURURDDDDLDRDURLLLLLDDDDLLLLDLLRUUULURRDRUDUULLRDURULDLURRULLLDLUDLUUDRDDDDDLLLLLRRRRR",
+      "sourceFile": "iboth_ref_peel_d_v2",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLUURRRRURDDLDRDUURRUUURRRUDUULLLU",
+      "sourceFile": "iboth_peel",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLDLURUUUULUDDDRRUUURDDDLDDRRRDRUUUUUU",
+      "sourceFile": "playerr_ienter",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    }
+  ],
+  "multiInfinite": [
+    {
+      "route": "DDRRRRRRRRDLUULURRRRRUULLLLL",
+      "sourceFile": "iiexit_intro_0_zone",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RRRLUURRR",
+      "sourceFile": "iiexit_intro_0",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLDLUURUULDDRUUUULDRLLLUUUUUURDDDLURULLDLURU",
+      "sourceFile": "iiexit_intro",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLLLLRRDDUUUUUUURUUDDDLDRURRDLUURLLLDLUUUUURULLDLLLDRLURRDLL",
+      "sourceFile": "iiexit_peel",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDLUUULURDRDRUURULLRDDLURDDDDDRDLLLLLRRRUUUUUUUDLUDLUU",
+      "sourceFile": "iiexit_line",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DDDLULURRDDRUURULDDLLDDDDDUURRUUUURUULLLDRURDURDRRLLULDDDDDDDDD",
+      "sourceFile": "iiexit_pack",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "RUUURDRDLULDDRDLULDDDDLDRRLUUUURRRUUUDLLLUDLLURRUDLLLURRLLDDDRRRRRDRUUULLLRRRUDDLLLLLURLURRLDRRLURRLDRRRLLURDRRUDLLURRLLLLLLLLLDDDDDDDDD",
+      "sourceFile": "iiexit_round_corners",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "URRDDDRDLULDDLDDRDDLDRRRRRRRURDDDDDLLLDDDDDDRRRRRRRRDRULURURDDDDLDD",
+      "sourceFile": "iienter",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLDDLLDDDDRUUUUUUURRRRURRUURUUULLLLDRRRUUUUURRURRUURUUUUURUURULULLDRRUURRRRUUUUURUURURUUUUULLLLDLDDDDRLUUUUURRRULLULDDRRRUURULLUU",
+      "sourceFile": "iienter_bookmark_lite",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "DLLRRRDDLRUULLUULRDDRRDDLLRRUULLLLLRRRRRDDLLLLRRRRUULLUULLLRRRRDDRDDLLLLLRRRRRUULLUUUULRRDDDDRDRDRUUU",
+      "sourceFile": "iienter_hungry",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    },
+    {
+      "route": "LLLLLUUUDDRUUDDRUUDDRUUDDRUUDDRUUDDRUUDDRUUDDRUUDDRUURUUURRRRRRRRDDLLLLLLDRRRRRRRRRRRRUUURR",
+      "sourceFile": "iii",
+      "source": "https://steamcommunity.com/sharedfiles/filedetails/?id=2786724419&l=english"
+    }
   ]
 }

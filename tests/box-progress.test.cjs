@@ -7,7 +7,7 @@ vm.runInContext(fs.readFileSync(__dirname+'/../dist/box-intro.js','utf8').split(
 const chapters=JSON.parse(JSON.stringify(context.catalog)),entries=P.catalog(chapters);
 
 test('All campaign backups identify puzzles uniquely, independent of displayed order and colors',()=>{
- assert.equal(entries.length,249);assert.equal(new Set(entries.map(e=>e.key)).size,249);
+ assert.equal(entries.length,298);assert.equal(new Set(entries.map(e=>e.key)).size,298);
  const edited=JSON.parse(JSON.stringify(chapters));edited[0].levels[0].title='改名';edited[0].levels[0].colors={root:'#ffffff'};
  assert.equal(P.catalog(edited)[0].key,entries[0].key);
  const reordered=JSON.parse(JSON.stringify(chapters)),before=P.catalog(reordered[0]?[reordered[0]]:[]).map(e=>e.key);
@@ -65,6 +65,7 @@ test('Default chapter progress includes the selected chapter and preserves later
  const intro=P.preset(chapters,'intro',before);assert.equal(intro.count,9);assert.equal(intro.nextActive,9);
  assert.equal(intro.complete.filter(Boolean).length,10);assert.equal(intro.complete[248],true);assert.equal(intro.complete[9],false);
  const empty=P.preset(chapters,'empty',[]);assert.equal(empty.count,41);assert.equal(empty.nextActive,41);assert.ok(empty.complete.slice(0,41).every(Boolean));assert.equal(empty.complete[41],false);
- const all=P.preset(chapters,'wall',[]);assert.equal(all.count,249);assert.equal(all.nextActive,null);assert.ok(all.complete.every(Boolean));
+ const wall=P.preset(chapters,'wall',[]);assert.equal(wall.count,249);assert.equal(wall.nextActive,249);
+ const all=P.preset(chapters,'multiInfinite',[]);assert.equal(all.count,298);assert.equal(all.nextActive,null);assert.ok(all.complete.every(Boolean));
  assert.equal(before.filter(Boolean).length,1);assert.throws(()=>P.preset(chapters,'',before));assert.throws(()=>P.preset(chapters,'missing',before));
 });

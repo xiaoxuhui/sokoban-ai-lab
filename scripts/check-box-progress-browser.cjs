@@ -15,7 +15,7 @@ const pending=new Map();let serial=0,buffer='';browser.stderr.on('data',()=>{});
 const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++serial;pending.set(id,{resolve,reject});browser.stdio[3].write(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})})+'\0');});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let session;
 const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},session);if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||JSON.stringify(r.exceptionDetails));return r.result.value;};
-async function ready(){for(let i=0;i<150;i++){if(await evaluate("document.documentElement.dataset.qaReady==='true'"))return;await wait(30);}throw Error('App did not start');}
+async function ready(){for(let i=0;i<150;i++){if(await evaluate("document.documentElement?.dataset.qaReady==='true'"))return;await wait(30);}throw Error('App did not start');}
 const hooks=`window.qaAssert=(value,message)=>{if(!value)throw Error(message);};window.qaExport=async()=>{const original=URL.createObjectURL;URL.createObjectURL=blob=>{window.qaBlob=blob;return original(blob);};const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){window.qaFilename=this.download;return;}click.call(this);};document.querySelector('#intro-progress-export').click();URL.createObjectURL=original;HTMLAnchorElement.prototype.click=click;return JSON.parse(await window.qaBlob.text());};window.qaImport=async value=>{const file=new File([typeof value==='string'?value:JSON.stringify(value)],'backup.json',{type:'application/json'}),d=new DataTransfer();d.items.add(file);const input=document.querySelector('#intro-progress-file');input.files=d.files;input.dispatchEvent(new Event('change'));for(let i=0;i<100;i++){if(!document.querySelector('#intro-progress-import').disabled)return;await new Promise(r=>setTimeout(r,10));}throw Error('Import did not complete');};`;
 const timer=setTimeout(()=>{console.error('Progress QA timeout');browser.kill();process.exit(1);},90000);
 (async()=>{try{
@@ -62,7 +62,7 @@ const timer=setTimeout(()=>{console.error('Progress QA timeout');browser.kill();
  const emergency=SavePreservation.backup();qaAssert(emergency.data[storageKey]&&emergency.preserved[storageKey].length,'Emergency export missed current save or retained versions');
  window.qaExpectedActive=active;saveProgress();
  SavePreservation.registerProgressRecovery(()=>0);document.querySelector('#save-recovery-restore').click();qaAssert(!document.querySelector('#save-recovery-status').textContent.includes('恢复完成'),'Zero records incorrectly reported successful recovery');
- complete[248]=true;saveProgress();const chooser=document.querySelector('#intro-preset-chapter');qaAssert(chooser.options.length===16,'Chapter preset options missing');
+ complete[248]=true;saveProgress();const chooser=document.querySelector('#intro-preset-chapter');qaAssert(chooser.options.length===chapters.length+1,'Chapter preset options missing');
  chooser.value='empty';chooser.dispatchEvent(new Event('change'));qaAssert(document.querySelector('#intro-preset-status').textContent.includes('41'),'Preset preview count wrong');
  document.querySelector('#intro-preset-apply').click();qaAssert(active===41&&complete.slice(0,41).every(Boolean)&&complete[248]&&!complete[41],'Preset failed to preserve records and resume next chapter');
  })()`);
@@ -84,5 +84,22 @@ const timer=setTimeout(()=>{console.error('Progress QA timeout');browser.kill();
  })()`);
  await send('Page.reload',{},session);await ready();
  const result=await evaluate(`(()=>{if(active!==0||complete.some(Boolean)||state.moves!==0)throw Error('Deleted progress resurrected after reload');document.querySelector('#intro-progress').open=true;document.querySelector('#save-recovery-guide').open=false;document.querySelector('#intro-progress').scrollIntoView({block:'start'});if(document.documentElement.scrollWidth>innerWidth)throw Error('Mobile layout overflow');return{width:innerWidth,checks:['JSON export','backup import','history recovery','chapter preset','export failure retains progress','cancel retains progress','confirmation required','changed progress refuses deletion','export-and-delete','deleted history stays cleared on reload','unrelated data preserved']};})()`);
+ await evaluate(hooks);
+ const infiniteRoute=require('../tests/fixtures/box-campaign-routes.json').infiniteExit[0].route;
+ const infiniteBackup=await evaluate(`(async()=>{
+  openLevel(chapters.find(c=>c.id==='infiniteExit').start);const route=${JSON.stringify(infiniteRoute)};
+  for(const d of route){applyState(step(map,state,'URDL'.indexOf(d)));clearRoomMotion();clearBoxMotion();if(state.native.cells.length>map.initial.native.cells.length)break;}
+  qaAssert(state.native.cells.length>map.initial.native.cells.length,'Dynamic infinite room was not exercised');saveProgress();return await qaExport();
+ })()`);
+ await send('Page.reload',{},session);await ready();await evaluate(hooks);
+ await evaluate(`(async()=>{
+  const backup=${JSON.stringify(infiniteBackup)};
+  qaAssert(JSON.stringify(state.native)===JSON.stringify(backup.checkpoint.state.native),'Reload lost generated infinite rooms');
+  openLevel(0);await qaImport(backup);qaAssert(JSON.stringify(state.native)===JSON.stringify(backup.checkpoint.state.native),'Export/import lost generated infinite rooms');
+  const remaining=${JSON.stringify(infiniteRoute.slice(infiniteBackup.checkpoint.state.moves))};
+  for(const d of remaining){applyState(step(map,state,'URDL'.indexOf(d)));clearRoomMotion();clearBoxMotion();}
+  qaAssert(won(map,state),'Infinite checkpoint could not continue to a win');
+ })()`);
+ result.checks.push('infinite dynamic-world reload','infinite export/import and continuation');
  const shot=await send('Page.captureScreenshot',{format:'png'},session);fs.writeFileSync(path.join(output,'progress-390.png'),Buffer.from(shot.data,'base64'));fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }finally{clearTimeout(timer);browser.kill();}})().catch(e=>{console.error(e);process.exitCode=1;browser.kill();});

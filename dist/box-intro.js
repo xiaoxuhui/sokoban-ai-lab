@@ -34,6 +34,9 @@ const chapters = [
   { id: 'player', title: '玩家', levels: BoxCampaign.player, color: '#cbcbce' },
   { id: 'possess', title: '占据', levels: BoxCampaign.possess, color: '#cbcbce' },
   { id: 'wall', title: '墙', levels: BoxCampaign.wall, color: '#cbcbce' },
+  { id: 'infiniteExit', title: '无限退出', levels: BoxCampaign.infiniteExit, color: '#cccccc' },
+  { id: 'infiniteEnter', title: '无限进入', levels: BoxCampaign.infiniteEnter, color: '#cccccc' },
+  { id: 'multiInfinite', title: '多重无限', levels: BoxCampaign.multiInfinite, color: '#cccccc' },
 ];
 const levels = [];
 for (const chapter of chapters) {
@@ -167,7 +170,7 @@ function scheduleProgressSave() {
 }
 
 function parentRoom(roomId) {
-  const owner = map.rooms[roomId].owner;
+  const owner = map.rooms[roomId]?.owner ?? -1;
   return owner < 0 ? -1 : state.positions[owner][0];
 }
 
@@ -261,6 +264,8 @@ function cameraCrossing(crossings, previousRoom, roomId) {
 }
 
 function render(crossings = []) {
+  BoxRooms.sync(map, state);
+  if (map.nativeSource) crossings = crossings.filter(crossing => state.positions[crossing.owner]);
   const [playerRoom, x, y] = state.positions[state.activePlayer ?? playerIds()[0]];
   const inspecting = inspectedRoom !== null;
   const roomId = inspectedRoom ?? playerRoom;
@@ -329,6 +334,23 @@ function pieceColor(entity) {
 
 function cloneColor(color) {
   return '#' + color.slice(1).match(/../g).map(value => Math.round(parseInt(value, 16) * .78 + 255 * .22).toString(16).padStart(2, '0')).join('');
+}
+
+function infiniteLabel(entity) {
+  const degree = map.infiniteExits?.[entity];
+  const entry = map.infiniteEnters?.[entity];
+  if (degree != null) return degree ? '∞' + (degree + 1) : '∞';
+  return entry ? (entry[1] ? 'ε' + (entry[1] + 1) : 'ε') : '';
+}
+
+function drawInfiniteLabel(context, entity, x, y, size) {
+  const label = infiniteLabel(entity);
+  if (!label || size < 9) return;
+  context.save();
+  context.fillStyle = '#fff2d9'; context.strokeStyle = '#17151c'; context.lineWidth = Math.max(1, size * .025);
+  context.font = 'bold ' + Math.max(8, size * .35) + 'px sans-serif'; context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.strokeText(label, x + size * .5, y + size * .7); context.fillText(label, x + size * .5, y + size * .7);
+  context.restore();
 }
 
 function setTextView(enabled) {
@@ -513,6 +535,7 @@ function drawRoomMap(canvas, roomId, size = 10, showFinish = true, nested = true
       }
       if (playerIds().includes(entity)) drawRoomEyes(context, px, py, cellSize, '#651914');
       else if (map.possessionEnabled && map.possessable[entity]) drawRoomEyes(context, px, py, cellSize, '#e0c4d6');
+      drawInfiniteLabel(context, entity, px, py, cellSize);
     }
     for (const [goalRoom, x, y] of map.goals) {
       if (goalRoom === id && !pieces.some(([entity, px, py]) => map.walls[entity] && px === x && py === y)) drawTargetOutline(context, left + x * cellSize, top + y * cellSize, cellSize);
@@ -785,6 +808,7 @@ function boxSprite(entity, mirrored = viewFlipped()) {
     context.fillRect(edge, edge, side, side);
   }
   if (playerIds().includes(entity)) drawRoomEyes(context, edge, edge, side, '#651914');
+  drawInfiniteLabel(context, entity, edge, edge, side);
   return canvas;
 }
 
@@ -801,6 +825,12 @@ function clearBoxMotion() {
 function prepareBoxMotion(next, transfers, crossings = []) {
   const sprites = [];
   const now = performance.now();
+  // A newly generated infinite world can change the room/entity registry.
+  // Settle those jumps atomically; ordinary box animations remain unchanged.
+  if (map.nativeSource && (next.positions.length !== state.positions.length ||
+      [...transfers, ...crossings].some(transfer => transfer.infinite || !state.positions[transfer.owner] || !next.positions[transfer.owner]))) {
+    clearBoxMotion(); return null;
+  }
   if (!reduceMotion.matches && !textView && inspectedRoom === null &&
       state.positions[state.activePlayer ?? playerIds()[0]][0] === next.positions[next.activePlayer ?? playerIds(next)[0]][0] && !crossings.length) {
     const groups = new Map();
@@ -1154,6 +1184,12 @@ function renderRoom(container, roomId) {
         cell.append(button);
       } else if (isPlayer) addPiece(cell, 'player');
       else if (crate) addPiece(cell, (goal ? 'crate placed' : 'crate') + (canPossess ? ' possessable-piece' : ''));
+      const label = entity === undefined ? '' : infiniteLabel(entity);
+      if (label) {
+        const marker = document.createElement('span'); marker.className = 'infinite-marker'; marker.textContent = label;
+        marker.setAttribute('aria-label', label.startsWith('∞') ? '无限出口，只能向外退出' : '无限入口房间');
+        cell.append(marker);
+      }
     }
     if (preview) {
       const canvas = cell.querySelector('canvas');
@@ -1161,6 +1197,7 @@ function renderRoom(container, roomId) {
       button.style.setProperty('--box-color', pieceColor(entity));
       button.title = canPossess ? '可占据：推动、进入和吞入都不可行时，控制权会转移到这个方块' : (state.flipped ?? map.flipped)[entity] ? '镜像箱子：左右出入口相反' :
         map.clones[entity] ? '复制体：进入同一房间，退出回到本体' : '';
+      if (infiniteLabel(entity)) button.title = infiniteLabel(entity).startsWith('∞') ? '无限出口：只能向外退出，不能从这里进入' : '无限入口：绑定到对应的无限进入循环';
       const inner = map.rooms[child];
       const size = Math.max(10, Math.ceil(Math.min(canvas.clientWidth / inner.width,
         canvas.clientHeight / inner.height) * (devicePixelRatio || 1)));

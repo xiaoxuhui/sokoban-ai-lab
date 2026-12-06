@@ -1,4 +1,5 @@
 .intro-main { max-width: 720px; padding-bottom: 22px; }
+.intro-board .infinite-marker { position: absolute; z-index: 2; left: 0; right: 0; bottom: 12%; text-align: center; color: #fff2d9; font: bold clamp(7px, calc(var(--scene-side) / var(--longest-side) * .32), 24px)/1 sans-serif; text-shadow: 1px 1px #17151c, -1px -1px #17151c; pointer-events: none; }
 .intro-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; padding: 32px 0 14px; }
 .intro-heading h1 { margin: 0; font-size: clamp(29px, 6vw, 44px); line-height: 1.05; }
 .intro-chapter { color: var(--muted); font-size: 13px; }

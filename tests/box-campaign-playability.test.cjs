@@ -46,7 +46,7 @@ const chapters = JSON.parse(JSON.stringify(context.catalog));
 test('Every selectable campaign level has an independently replayable complete route', () => {
   assert.deepEqual(chapters.map(ch => ch.id), Object.keys(routes));
   for (const chapter of chapters) assert.equal(chapter.levels.length, routes[chapter.id].length, chapter.id);
-  assert.equal(chapters.reduce((sum, ch) => sum + ch.levels.length, 0), 249);
+  assert.equal(chapters.reduce((sum, ch) => sum + ch.levels.length, 0), 298);
 });
 
 for (const chapter of chapters) for (const [index, level] of chapter.levels.entries()) {
