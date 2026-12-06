@@ -83,6 +83,7 @@ let history = [];
 let future = [];
 let textView = false;
 let inspectedRoom = null;
+let inspectedShell = null;
 let inspectedFlipped = false;
 let roomMotion;
 let recursiveZoom;
@@ -169,13 +170,17 @@ function scheduleProgressSave() {
   progressTimer = setTimeout(saveProgress, 150);
 }
 
+function visualOwner(roomId) {
+  return inspectedRoom === roomId && inspectedShell !== null ? inspectedShell : map.rooms[roomId]?.owner ?? -1;
+}
+
 function parentRoom(roomId) {
-  const owner = map.rooms[roomId]?.owner ?? -1;
+  const owner = visualOwner(roomId);
   return owner < 0 ? -1 : state.positions[owner][0];
 }
 
 function roomLabel(roomId) {
-  const owner = map.rooms[roomId].owner;
+  const owner = visualOwner(roomId);
   if (owner >= 0 && state.positions[owner][0] === roomId) return '自引用棋盘';
   const seen = new Set([roomId]);
   let depth = 0;
@@ -230,7 +235,10 @@ function inspectRoom(roomId, crossing) {
   const selfReference = owner >= 0 && map.inside[owner] === state.positions[owner][0];
   const mirrored = owner >= 0 ? viewFlipped() !== (Boolean((state.flipped ?? map.flipped)[owner]) && !selfReference) :
     roomId === state.positions[state.activePlayer ?? playerIds()[0]][0] && Boolean(playerViews.get(state));
-  inspectedRoom = roomId === state.positions[state.activePlayer ?? playerIds()[0]][0] && mirrored === Boolean(playerViews.get(state)) ? null : roomId;
+  const shell = map.nativeSource && crossing?.direction === 'in' && owner >= 0 ? owner : null;
+  const differentShell = shell !== null && shell !== map.rooms[roomId].owner;
+  inspectedRoom = roomId === state.positions[state.activePlayer ?? playerIds()[0]][0] && mirrored === Boolean(playerViews.get(state)) && !differentShell ? null : roomId;
+  inspectedShell = inspectedRoom === null ? null : shell;
   inspectedFlipped = mirrored;
   render(crossing ? [crossing] : []);
 }
@@ -238,7 +246,7 @@ function inspectRoom(roomId, crossing) {
 function inspectParent() {
   const roomId = inspectedRoom ?? state.positions[state.activePlayer ?? playerIds()[0]][0];
   const parent = parentRoom(roomId);
-  if (parent >= 0) inspectRoom(parent, { direction: 'out', owner: map.rooms[roomId].owner });
+  if (parent >= 0) inspectRoom(parent, { direction: 'out', owner: visualOwner(roomId) });
   else returnToPlayer();
 }
 
@@ -555,8 +563,9 @@ function drawRoomMap(canvas, roomId, size = 10, showFinish = true, nested = true
 
 function renderSurround(scene, roomId) {
   const outside = scene.querySelector('.intro-surround');
-  const parent = state.positions[map.rooms[roomId].owner];
-  scene.style.setProperty('--surround-color', roomColor(parent?.[0] ?? roomId));
+  const parent = state.positions[visualOwner(roomId)];
+  const backdrop = id => map.rooms[id].void ? floorColor(id) : roomColor(id);
+  scene.style.setProperty('--surround-color', backdrop(parent?.[0] ?? roomId));
   scene.classList.toggle('with-surround', Boolean(parent));
   outside.hidden = !parent;
   if (!parent) return;
@@ -573,12 +582,13 @@ function renderSurround(scene, roomId) {
   const seen = new Set([current]);
   const layers = [];
   while (true) {
-    const host = state.positions[map.rooms[current].owner];
+    const owner = visualOwner(current);
+    const host = state.positions[owner];
     if (!host) break;
     const outer = map.rooms[host[0]];
     const size = Math.max(frame.width, frame.height);
     if (!Number.isFinite(size) || size > Number.MAX_SAFE_INTEGER / Math.max(outer.width, outer.height)) break;
-    mirrored = mirrored !== (state.flipped ?? map.flipped)[map.rooms[current].owner];
+    mirrored = mirrored !== (state.flipped ?? map.flipped)[owner];
     frame = parentFrame(frame, host, 1, mirrored);
     layers.push({ roomId: host[0], size, left: frame.left, top: frame.top, width: frame.width, height: frame.height, flipped: mirrored });
     current = host[0];
@@ -590,7 +600,7 @@ function renderSurround(scene, roomId) {
   layers.reverse();
   const outermost = layers[0];
   if (!outermost) return;
-  scene.style.setProperty('--surround-color', roomColor(outermost.roomId));
+  scene.style.setProperty('--surround-color', backdrop(outermost.roomId));
   drawRoomMap(outside, outermost.roomId, outermost.size, true, true, { width, height, layers });
 }
 
@@ -723,9 +733,10 @@ function visibleRoomFrame(roomId, positions, seen = new Set()) {
     let mirrored = viewFlipped();
     const ancestors = new Set([ancestor]);
     while (true) {
-      const host = positions[map.rooms[ancestor].owner];
+      const owner = visualOwner(ancestor);
+      const host = positions[owner];
       if (!host) break;
-      mirrored = mirrored !== (state.flipped ?? map.flipped)[map.rooms[ancestor].owner];
+      mirrored = mirrored !== (state.flipped ?? map.flipped)[owner];
       frame = parentFrame(frame, host, 1, mirrored);
       ancestor = host[0];
       if (ancestor === roomId) return frame;
@@ -1212,6 +1223,7 @@ function openLevel(index, checkpoint = null) {
   clearRoomMotion();
   if (recursiveZoom) cancelAnimationFrame(recursiveZoom.frame);
   inspectedRoom = null;
+  inspectedShell = null;
   inspectedFlipped = false;
   active = index;
   const level = levels[index];
@@ -1370,6 +1382,7 @@ zoomCanvas.addEventListener('click', event => {
 });
 displayMode.addEventListener('click', () => {
   inspectedRoom = null;
+  inspectedShell = null;
   setTextView(!textView);
   render();
 });
