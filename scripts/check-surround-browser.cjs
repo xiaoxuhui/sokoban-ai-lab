@@ -20,11 +20,27 @@ async function capture(name){
  await wait(200);
  const clip=await evaluate(`(async()=>{stage.scrollIntoView({block:'center'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const r=stage.getBoundingClientRect();return{x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1};})()`);
  const shot=await send('Page.captureScreenshot',{format:'png',clip,captureBeyondViewport:true});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(shot.data,'base64'));
+ return evaluate(`(async()=>{const image=new Image();image.src=${JSON.stringify('data:image/png;base64,')}+${JSON.stringify(shot.data)};await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [...ctx.getImageData(canvas.width-4,Math.floor(canvas.height/2),1,1).data];})()`);
 }
 (async()=>{try{
  const {targetId}=await send('Target.createTarget',{url:'about:blank'});({sessionId:session}=await send('Target.attachToTarget',{targetId,flatten:true}));
  await send('Emulation.setDeviceMetricsOverride',{width:Number(process.env.QA_WIDTH||1100),height:1000,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:'file:///'+file.replace(/\\/g,'/')});
  for(let i=0;i<150;i++){if(await evaluate("document.documentElement?.dataset.qaReady==='true'"))break;await wait(30);}
+ if(process.argv.includes('--edge')){
+  await evaluate(`(()=>{openLevel(chapters.find(c=>c.id==='infiniteExit').start);const input=$('route-input').querySelector('textarea');input.value=${JSON.stringify([...routes[0].route].map(d=>'WDSA'['URDL'.indexOf(d)]).join(''))};$('route-input').querySelector('.route-load').click();})()`);
+  const pixels={};
+  for(let i=1;i<=21;i++){
+   await evaluate(`(()=>{$('route-input').querySelector('.route-next').click();clearRoomMotion();clearBoxMotion();render();})()`);
+   if(i>=19)pixels[i]=await capture('push-step-'+i);
+  }
+  await evaluate("$('intro-undo').click();clearRoomMotion();clearBoxMotion();render();");
+  pixels.undo=await capture('undo-to-edge');
+  const result=await evaluate(`(()=>{const outside=stage.querySelector('.intro-surround');return{moves:state.moves,shell:state.positions[map.rooms[0].owner],background:stage.style.getPropertyValue('--surround-color'),rightCanvasPixel:[...outside.getContext('2d').getImageData(outside.width-2,Math.floor(outside.height/2),1,1).data],positions:state.positions};})()`);
+  result.screenshotRightPixels=pixels;
+  fs.writeFileSync(path.join(output,'edge-result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+  if(!baseline&&(![20,21,'undo'].every(phase=>pixels[phase].join()===([9,11,16,255]).join())||result.background!=='#090b10'))throw Error('Pushing to the edge still paints a wall over infinite outside space');
+  return;
+ }
  const results=[];
  for(const [index,entry]of routes.entries()){
   const prepared=await evaluate(`(()=>{openLevel(chapters.find(c=>c.id==='infiniteExit').start+${index});for(const d of ${JSON.stringify(entry.route)}){applyState(step(map,state,'URDL'.indexOf(d)));clearRoomMotion();clearBoxMotion();}render();return{won:won(map,state),spaces:map.rooms.flatMap((r,id)=>r.void?[id]:[]),exits:map.infiniteExits.flatMap((degree,entity)=>degree!=null?[entity]:[])};})()`);

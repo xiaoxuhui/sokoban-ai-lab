@@ -564,7 +564,10 @@ function drawRoomMap(canvas, roomId, size = 10, showFinish = true, nested = true
 function renderSurround(scene, roomId) {
   const outside = scene.querySelector('.intro-surround');
   const parent = state.positions[visualOwner(roomId)];
-  const backdrop = id => map.rooms[id].void ? floorColor(id) : roomColor(id);
+  // Outside a finite ancestor (or the open edge of an exit cycle) is space,
+  // even before a move has generated an infinity entity in the simulation.
+  const backdrop = id => map.nativeSource ? '#090b10' : map.rooms[id].void ? floorColor(id) : roomColor(id);
+  outside.style.opacity = map.nativeSource ? '1' : '';
   scene.style.setProperty('--surround-color', backdrop(parent?.[0] ?? roomId));
   scene.classList.toggle('with-surround', Boolean(parent));
   outside.hidden = !parent;
