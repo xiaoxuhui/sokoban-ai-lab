@@ -111,6 +111,7 @@
   }
   function sync(map,state){
     if(map._nativeState===state)return;map._nativeState=state;
+    const displayColor=color=>map.displayPalette[color]??color;
     const world=state.native,cells=world.cells,blocks=cells.filter(c=>c.type==='block'&&!c.filled);
     const roomIds=new Map(blocks.map((c,i)=>[c.id,i]));
     const renderable=c=>c.parent>=0&&(c.type!=='wall'||c.possessable||world.players.includes(c.id));
@@ -122,14 +123,14 @@
       const tiles=Array(c.width*c.height).fill(' ');
       for(const wall of cells)if(wall.type==='wall'&&wall.parent===c.id&&!entityIds.has(wall.id))tiles[(c.height-1-wall.y)*c.width+wall.x]='#';
       const exit=exitFor(cells,c),owner=exit?entityIds.get(exit.id)??-1:-1;
-      return {name:c.id===map.nativeRoot?'root':c.space?'空间 '+c.id:c.infEnter?'ε'+(c.infEnter[1]||'')+' '+c.no:'箱 '+c.no,nativeId:c.id,width:c.width,height:c.height,tiles:tiles.join(''),owner,color:c.color,void:c.space,infiniteEnter:c.infEnter};
+      return {name:c.id===map.nativeRoot?'root':c.space?'空间 '+c.id:c.infEnter?'ε'+(c.infEnter[1]||'')+' '+c.no:'箱 '+c.no,nativeId:c.id,width:c.width,height:c.height,tiles:tiles.join(''),owner,color:c.space?c.color:displayColor(c.color),void:c.space,infiniteEnter:c.infEnter};
     });
     map.inside=ids.map(id=>{const c=cells[id],b=c.type==='block'?c:c.type==='ref'?blockByNo(c.target):null;return b&&!b.filled?roomIds.get(b.id):-1;});
     map.clones=ids.map(id=>cells[id].type==='ref'&&!cells[id].exit&&cells[id].infExit==null);
     map.infiniteExits=ids.map(id=>cells[id].type==='ref'?cells[id].infExit:null);
     map.infiniteEnters=ids.map(id=>{const c=cells[id],block=c.type==='block'?c:c.type==='ref'?blockByNo(c.target):null;return block?.infEnter??null;});
     map.flipped=ids.map(id=>Boolean(cells[id].flip));map.walls=ids.map(id=>cells[id].type==='wall');map.possessable=ids.map(id=>Boolean(cells[id].possessable));
-    map.pieceColors=ids.map(id=>{const c=cells[id],b=c.type==='ref'?blockByNo(c.target):c;return b.color??map.rooms[roomIds.get(c.parent)].color;});
+    map.pieceColors=ids.map(id=>{const c=cells[id],b=c.type==='ref'?blockByNo(c.target):c;return displayColor(b.color??map.rooms[roomIds.get(c.parent)].color);});
     map.players=map.initialPlayers.map(id=>entityIds.get(id));
     map.goals=world.goals.filter(g=>!g.player).map(position);map.finishes=world.goals.filter(g=>g.player).map(position);map.finish=map.finishes[0];
     map._nativeIds={roomIds,entityIds,ids,position};
@@ -146,7 +147,7 @@
   function compile(level){
     const native=parse(level.native),primary=native.players[0];if(primary===undefined)throw Error('无限关卡缺少玩家');
     const nativeEntityIds=[primary,...native.cells.filter(c=>c.id!==primary&&c.parent>=0&&(c.type!=='wall'||c.possessable||native.players.includes(c.id))).map(c=>c.id)];
-    const map={nativeSource:level.native,nativeRoot:native.cells.find(c=>c.type==='block'&&!c.space&&c.parent<0).id,nativeEntityIds,initialPlayers:native.players.slice(),eat:true,allowCycles:true,transfer:true,portalConversion:false,compressedRooms:Boolean(level.compressedRooms),possessionEnabled:true,playerColor:level.playerColor??'#b3006b',possessColor:null,conversionReason:'无限空间与多重无限层级目前只能在套箱模式游玩。'};
+    const map={nativeSource:level.native,displayPalette:level.displayPalette??{},nativeRoot:native.cells.find(c=>c.type==='block'&&!c.space&&c.parent<0).id,nativeEntityIds,initialPlayers:native.players.slice(),eat:true,allowCycles:true,transfer:true,portalConversion:false,compressedRooms:Boolean(level.compressedRooms),possessionEnabled:true,playerColor:level.playerColor??'#b3006b',possessColor:null,conversionReason:'无限空间与多重无限层级目前只能在套箱模式游玩。'};
     map.initial=project(map,native,0,0);return map;
   }
   function step(map,state,direction){if(!dirs[direction])return state;const result=worldStep(state.native,direction);if(!result.changed){sync(map,state);return state;}return project(map,result.world,state.moves+1,state.pushes+Number(result.pushed),result.events);}

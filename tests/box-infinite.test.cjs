@@ -40,3 +40,18 @@ test('Automatic space numbers never hide a later original block with the same nu
  assert.ok(world.cells.some(c=>c.space&&world.cells.some(b=>b.type==='block'&&!b.space&&b.no===c.no)));
  const map=B.compile(level);let state=map.initial;for(const d of routes.infiniteEnter[0].route)state=B.step(map,state,'URDL'.indexOf(d));assert.equal(B.won(map,state),true);
 });
+
+test('Infinite Exit uses its requested orange theme in rooms and infinity shells, including older blue-native saves',()=>{
+ const chapter=chapters.find(c=>c.id==='infiniteExit');
+ for(const level of chapter.levels){
+  const map=B.compile(level);
+  for(const room of map.rooms){const native=map.initial.native.cells[room.nativeId];if(native.color==='#3385ff'&&!native.space)assert.equal(room.color,'#ed9448');}
+  for(const [entity,child]of map.inside.entries())if(child>=0&&map.initial.native.cells[map.rooms[child].nativeId].color==='#3385ff')assert.equal(map.pieceColors[entity],'#ed9448');
+ }
+ const level=chapter.levels[0],old=B.compile({...level,displayPalette:{}});let state=old.initial;
+ for(const d of routes.infiniteExit[0].route.slice(0,6))state=B.step(old,state,'URDL'.indexOf(d));
+ const fresh=B.compile(level),restored=P.restore(fresh,JSON.parse(JSON.stringify({state:P.snapshot(old,state),mirrored:false})));
+ assert.deepEqual(restored.native,state.native,'Changing a theme must not rewrite saved simulation colors');
+ assert.equal(fresh.rooms[0].color,'#ed9448');
+ const other=B.compile(chapters.find(c=>c.id==='multiInfinite').levels[0]);assert.equal(other.rooms[0].color,'#3385ff');
+});
